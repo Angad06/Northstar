@@ -9,8 +9,8 @@
 Spicetify themes, Marketplace & 36 desktop extensions — fused with southstar21's floating **Liquid Glass**, **Material 3 Expressive**, and **Solid** navigation bar.
 
 <p>
-  <a href="https://github.com/Angad06/northstar/releases/latest">
-    <img src="https://img.shields.io/github/v/release/Angad06/northstar?style=flat-square&color=1DB954&label=release" alt="Latest release">
+  <a href="https://github.com/Angad06/Northstar/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Angad06/Northstar?style=flat-square&color=1DB954&label=release" alt="Latest release">
   </a>
   <img src="https://img.shields.io/badge/Spotify-9.2.4.2644-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify 9.2.4.2644">
   <img src="https://img.shields.io/badge/ARM64-148916300-222222?style=flat-square" alt="ARM64 build 148916300">
@@ -22,7 +22,7 @@ Spicetify themes, Marketplace & 36 desktop extensions — fused with southstar21
 
 <br>
 
-<a href="https://morphe.software/add-source?github=Angad06/northstar">
+<a href="https://morphe.software/add-source?github=Angad06/Northstar">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="50">
 </a>
 
@@ -198,9 +198,9 @@ Stream your own music straight into Spotify's **Local Files** and **Your Library
 
 ## 📲 Install
 
-1. **Add the source**: tap [**Add to Morphe**](https://morphe.software/add-source?github=Angad06/northstar) above, or add it manually in Morphe Manager (**Sources → Add → Remote**):
+1. **Add the source**: tap [**Add to Morphe**](https://morphe.software/add-source?github=Angad06/Northstar) above, or add it manually in Morphe Manager (**Sources → Add → Remote**):
    ```text
-   https://raw.githubusercontent.com/Angad06/northstar/refs/heads/main/patches-bundle.json
+   https://raw.githubusercontent.com/Angad06/Northstar/refs/heads/main/patches-bundle.json
    ```
 2. **Disable conflicts**: turn off standalone `Spicetify Android patches` if installed.
 3. **Select Spotify `9.2.4.2644`** (ARM64 build `148916300`) and provide your own original APK or split-APK archive.
@@ -229,7 +229,7 @@ Uninstall the patched app and reinstall Spotify from Google Play. Because stock 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.2](https://github.com/Angad06/northstar/releases/tag/v1.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.2](https://github.com/Angad06/Northstar/releases/tag/v1.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

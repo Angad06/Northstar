@@ -1,4 +1,4 @@
-rootProject.name = "northstar"
+rootProject.name = "Northstar"
 
 pluginManagement {
     repositories {
