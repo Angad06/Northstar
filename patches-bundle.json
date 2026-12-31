@@ -1,7 +1,7 @@
 {
   "created_at": "2026-12-31T11:13:51",
   "description": "## [1.6.1](https://github.com/Angad06/spicetify-glass-patches/compare/v1.6.0...v1.6.1) (2026-12-31)\n\n### 🐛 Bug Fixes\n\n* align repository with morphe-patches-template and fix CI lint for automated releases ([78537df](https://github.com/Angad06/spicetify-glass-patches/commit/78537df68a7b4a9f3b5047a30aeeb7ddf38a0a1b))",
-  "download_url": "https://${host}/Angad06/spicetify-glass-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
+  "download_url": "https://github.com/Angad06/spicetify-glass-patches/releases/download/v1.6.1/patches-1.6.1.mpp",
   "signature_download_url": "",
   "version": "1.6.1"
 }
