@@ -119,6 +119,12 @@ public final class SpotifyBarApp extends BarApp {
         return name.contains("BottomSheet") || name.contains("Modal");
     }
 
+    @Override
+    public void report(String part, Throwable error) {
+        SpotifyGlassDiagnostics.recordError(part, error);
+        super.report(part, error);
+    }
+
     public static boolean syncThemeEnabled() {
         return SYNC_THEME.get();
     }

@@ -86,6 +86,35 @@ public class SpotifyGlassTest {
         assertFalse(tabs.get(3).opens);
     }
 
+    @Test
+    public void ignoresDividersAndBackgroundScrimsWhenDiscoveringTabs() {
+        android.widget.FrameLayout container = new android.widget.FrameLayout(context);
+        container.layout(0, 0, 1080, 200);
+
+        View scrim = new View(context);
+        scrim.layout(0, 0, 1080, 200);
+        container.addView(scrim);
+
+        View divider = new View(context);
+        divider.layout(0, 0, 1080, 2);
+        container.addView(divider);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.layout(0, 10, 1080, 190);
+        addTab(row, 0, "Home", true);
+        addTab(row, 270, "Search", false);
+        addTab(row, 540, "Your Library", false);
+        addTab(row, 810, "Create", false);
+        container.addView(row);
+
+        List<SpotifyTabDiscovery.DiscoveredTab> tabs = SpotifyTabDiscovery.discover(container);
+        assertEquals(4, tabs.size());
+        assertEquals("home", tabs.get(0).id);
+        assertEquals("create", tabs.get(3).id);
+        assertFalse(tabs.get(3).opens);
+    }
+
     private void addTab(LinearLayout parent, int left, String label, boolean selected) {
         LinearLayout item = new LinearLayout(context);
         item.setOrientation(LinearLayout.VERTICAL);

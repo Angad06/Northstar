@@ -1,10 +1,16 @@
 package app.spicetify.extension.spotify.glass;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import app.southstar21.extension.shared.bar.BarKit;
 import app.southstar21.extension.shared.bar.BarMenu;
 import app.southstar21.extension.shared.bar.GarageSource;
@@ -59,7 +65,48 @@ public final class GlassSettings {
         View card = BarMenu.garageCard(activity, current, refresh);
         LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cardParams.setMargins(pad, 0, pad, SpotifyStyle.dp(activity, 24));
+        cardParams.setMargins(pad, 0, pad, SpotifyStyle.dp(activity, 16));
         content.addView(card, cardParams);
+
+        // Live runtime diagnostics to see exactly what Spotify's view tree looks like.
+        TextView diagHeader = SpotifyStyle.body(activity, "Diagnostics");
+        diagHeader.setPadding(pad, SpotifyStyle.dp(activity, 8), pad, SpotifyStyle.dp(activity, 4));
+        content.addView(diagHeader);
+
+        TextView diagBox = new TextView(content.getContext());
+        diagBox.setText(SpotifyGlassDiagnostics.summary());
+        diagBox.setTextColor(0xFFD0D0D0);
+        diagBox.setBackgroundColor(0xFF1A1A1A);
+        diagBox.setTypeface(Typeface.MONOSPACE);
+        diagBox.setTextSize(11f);
+        diagBox.setTextIsSelectable(true);
+        diagBox.setPadding(SpotifyStyle.dp(activity, 12), SpotifyStyle.dp(activity, 10),
+                SpotifyStyle.dp(activity, 12), SpotifyStyle.dp(activity, 10));
+        LinearLayout.LayoutParams diagParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        diagParams.setMargins(pad, 0, pad, SpotifyStyle.dp(activity, 8));
+        content.addView(diagBox, diagParams);
+
+        SpotifyStyle.actionRow(content, "Copy diagnostics",
+                "Copy navigation bar status and view tree to clipboard",
+                view -> {
+                    String text = SpotifyGlassDiagnostics.summary();
+                    ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("Spicetify Glass Diagnostics", text));
+                    }
+                    Toast.makeText(activity, "Diagnostics copied", Toast.LENGTH_SHORT).show();
+                });
+
+        SpotifyStyle.actionRow(content, "Re-scan navigation bar",
+                "Retry finding Spotify's bottom navigation bar right now",
+                view -> {
+                    SpotifyFloatingBar.rescan(activity);
+                    diagBox.setText(SpotifyGlassDiagnostics.summary());
+                });
+
+        View spacer = new View(content.getContext());
+        spacer.setBackgroundColor(Color.TRANSPARENT);
+        content.addView(spacer, new LinearLayout.LayoutParams(1, SpotifyStyle.dp(activity, 24)));
     }
 }

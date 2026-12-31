@@ -45,21 +45,16 @@ public final class SpotifyTabDiscovery {
     private SpotifyTabDiscovery() {}
 
     /**
-     * Walks {@code navBar} to find the horizontal row of clickable tab views and extracts metadata.
-     * Returns an empty list if the layout does not look like a bottom tab bar.
+     * Walks {@code navBar} to find the horizontal row of tab views and extracts metadata.
+     * Returns an empty list if the layout does not look like a bottom tab bar (for example,
+     * a ComposeView whose tabs are not Android child Views).
      */
     public static List<DiscoveredTab> discover(View navBar) {
         if (!(navBar instanceof ViewGroup)) return Collections.emptyList();
         ViewGroup row = findTabRow((ViewGroup) navBar);
         if (row == null) return Collections.emptyList();
 
-        List<View> candidates = new ArrayList<>();
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View child = row.getChildAt(i);
-            if (child.getVisibility() == View.VISIBLE && child.getWidth() > 0 && child.getHeight() > 0) {
-                candidates.add(child);
-            }
-        }
+        List<View> candidates = collectTabCandidates(row);
         if (candidates.size() < MIN_TABS || candidates.size() > MAX_TABS) return Collections.emptyList();
 
         // Keep visual left-to-right order in case children are reordered in layout.
@@ -81,6 +76,45 @@ public final class SpotifyTabDiscovery {
         return tabs;
     }
 
+    private static List<View> collectTabCandidates(ViewGroup row) {
+        List<View> candidates = new ArrayList<>();
+        int rowWidth = Math.max(1, row.getWidth());
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View child = row.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) continue;
+            int w = child.getWidth();
+            int h = child.getHeight();
+            if (w <= 0 || h <= 0) continue;
+            // Skip hairline dividers and full-width background scrims/gradients.
+            if (h <= 8 || w > rowWidth * 0.85f) continue;
+            if (looksLikeTab(child)) {
+                candidates.add(child);
+            }
+        }
+        return candidates;
+    }
+
+    private static boolean looksLikeTab(View view) {
+        if (hasClickableOrSelectable(view)) return true;
+        return hasImageOrText(view);
+    }
+
+    private static boolean hasImageOrText(View view) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (view instanceof ImageView) return true;
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (!TextUtils.isEmpty(text)) return true;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (hasImageOrText(group.getChildAt(i))) return true;
+            }
+        }
+        return false;
+    }
+
     private static ViewGroup findTabRow(ViewGroup root) {
         ViewGroup best = null;
         int bestScore = 0;
@@ -88,41 +122,50 @@ public final class SpotifyTabDiscovery {
         queue.add(root);
         while (!queue.isEmpty()) {
             ViewGroup current = queue.remove(0);
-            int visible = 0;
-            int clickable = 0;
-            int minLeft = Integer.MAX_VALUE;
-            int maxRight = Integer.MIN_VALUE;
-            int maxTopDiff = 0;
-            int firstTop = -1;
             for (int i = 0; i < current.getChildCount(); i++) {
                 View child = current.getChildAt(i);
-                if (child.getVisibility() != View.VISIBLE || child.getWidth() <= 0 || child.getHeight() <= 0) {
-                    continue;
+                if (child.getVisibility() == View.VISIBLE && child instanceof ViewGroup) {
+                    queue.add((ViewGroup) child);
                 }
-                visible++;
+            }
+            List<View> tabLike = collectTabCandidates(current);
+            if (tabLike.size() < MIN_TABS || tabLike.size() > MAX_TABS) continue;
+
+            int clickable = 0;
+            int withIcon = 0;
+            int minLeft = Integer.MAX_VALUE;
+            int maxRight = Integer.MIN_VALUE;
+            int firstCenterY = -1;
+            int maxCenterDiff = 0;
+            for (View child : tabLike) {
                 if (hasClickableOrSelectable(child)) clickable++;
+                if (findPrimaryIcon(child) != null) withIcon++;
                 minLeft = Math.min(minLeft, child.getLeft());
                 maxRight = Math.max(maxRight, child.getRight());
-                if (firstTop < 0) firstTop = child.getTop();
-                else maxTopDiff = Math.max(maxTopDiff, Math.abs(child.getTop() - firstTop));
-                if (child instanceof ViewGroup) queue.add((ViewGroup) child);
+                int cy = (child.getTop() + child.getBottom()) / 2;
+                if (firstCenterY < 0) firstCenterY = cy;
+                else maxCenterDiff = Math.max(maxCenterDiff, Math.abs(cy - firstCenterY));
             }
-            if (visible >= MIN_TABS && visible <= MAX_TABS && clickable >= MIN_TABS && maxTopDiff <= current.getHeight() / 2) {
-                int span = maxRight - minLeft;
-                int width = Math.max(1, current.getWidth());
-                // Prefer the widest horizontal row whose children are clickable tab items.
-                int score = clickable * 100 + Math.min(100, span * 100 / width);
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = current;
-                }
+            int rowHeight = Math.max(1, current.getHeight());
+            int span = maxRight - minLeft;
+            int width = Math.max(1, current.getWidth());
+            if (span < width * 0.45f || maxCenterDiff > rowHeight * 0.45f) continue;
+
+            int score = clickable * 100 + withIcon * 60 + tabLike.size() * 25 + Math.min(100, span * 100 / width);
+            // Slight bonus for standard Android/Material tab row container names.
+            if (current.getClass().getSimpleName().toLowerCase(Locale.ROOT).contains("navigation")) {
+                score += 40;
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = current;
             }
         }
         return best;
     }
 
     private static boolean hasClickableOrSelectable(View view) {
-        if (view.isClickable() || view.isSelected() || view.isActivated()) return true;
+        if (view.isClickable() || view.hasOnClickListeners() || view.isSelected() || view.isActivated()) return true;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {

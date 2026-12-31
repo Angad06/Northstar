@@ -8,7 +8,6 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import app.southstar21.extension.shared.bar.BarIcon;
@@ -30,7 +29,11 @@ import java.util.WeakHashMap;
  */
 public final class SpotifyFloatingBar {
     private static final String TAG = "SpicetifyGlass";
+    private static final String[] NAV_ID_CANDIDATES = {
+            "navigation_bar", "bottom_navigation", "bottom_nav_bar", "bottom_bar", "nav_bar", "tab_bar"
+    };
     private static final Map<Activity, Controller> ATTACHED = new WeakHashMap<>();
+    private static final Map<Activity, PendingWatcher> PENDING = new WeakHashMap<>();
     private static boolean installed;
 
     private SpotifyFloatingBar() {}
@@ -38,13 +41,19 @@ public final class SpotifyFloatingBar {
     public static synchronized void install(Context context) {
         if (installed) return;
         Context appContext = context.getApplicationContext();
-        if (!(appContext instanceof Application)) return;
+        if (!(appContext instanceof Application)) {
+            SpotifyGlassDiagnostics.setState("Not installed: context is not an Application");
+            return;
+        }
         try {
             BarKit.init(appContext, SpotifyBarApp.INSTANCE);
             SpotifyGlassDefaults.seedIfNeeded(SpotifyBarApp.INSTANCE.settings(appContext));
             ((Application) appContext).registerActivityLifecycleCallbacks(new Lifecycle());
             installed = true;
+            SpotifyGlassDiagnostics.setState("Installed, waiting for main activity");
         } catch (Throwable error) {
+            SpotifyGlassDiagnostics.setState("Install failed");
+            SpotifyGlassDiagnostics.recordError("install", error);
             Log.w(TAG, "Could not initialize Liquid Glass navigation bar", error);
         }
     }
@@ -64,9 +73,19 @@ public final class SpotifyFloatingBar {
         }
     }
 
+    /** Re-runs bar discovery on the given activity (for diagnostics / settings). */
+    public static void rescan(Activity activity) {
+        if (activity == null) return;
+        tryAttach(activity);
+    }
+
     private static void tryAttach(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
-        if (!enabled()) return;
+        SpotifyGlassDiagnostics.setActivity(activity.getClass().getName());
+        if (!enabled()) {
+            SpotifyGlassDiagnostics.setState("Disabled in settings");
+            return;
+        }
         Controller existing = ATTACHED.get(activity);
         if (existing != null) {
             existing.sync();
@@ -74,20 +93,52 @@ public final class SpotifyFloatingBar {
         }
         try {
             View mainContent = findByName(activity, "main_content");
-            View navBar = findByName(activity, "navigation_bar");
+            FoundView nav = findNavBar(activity);
             View content = activity.findViewById(android.R.id.content);
-            if (mainContent == null || navBar == null || !(content instanceof FrameLayout)) return;
-            Controller controller = new Controller(activity, (FrameLayout) content, navBar);
+            SpotifyGlassDiagnostics.setMainContent(mainContent, "main_content");
+            SpotifyGlassDiagnostics.setNavBar(nav == null ? null : nav.view, nav == null ? "none" : nav.idName);
+            if (mainContent == null || nav == null || !(content instanceof FrameLayout)) {
+                SpotifyGlassDiagnostics.setState("Waiting for Spotify views (main_content/navigation_bar)");
+                watchUntilReady(activity);
+                return;
+            }
+            stopWatching(activity);
+            Controller controller = new Controller(activity, (FrameLayout) content, nav.view, nav.idName);
             ATTACHED.put(activity, controller);
             controller.start();
         } catch (Throwable error) {
+            SpotifyGlassDiagnostics.setState("Attach failed");
+            SpotifyGlassDiagnostics.recordError("tryAttach", error);
             Log.w(TAG, "Could not attach floating bar to " + activity.getClass().getName(), error);
         }
     }
 
+    private static void watchUntilReady(Activity activity) {
+        if (PENDING.containsKey(activity)) return;
+        View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+        if (decor == null) return;
+        PendingWatcher watcher = new PendingWatcher(activity, decor);
+        PENDING.put(activity, watcher);
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(watcher);
+    }
+
+    private static void stopWatching(Activity activity) {
+        PendingWatcher watcher = PENDING.remove(activity);
+        if (watcher != null) watcher.detach();
+    }
+
     private static void detach(Activity activity) {
+        stopWatching(activity);
         Controller controller = ATTACHED.remove(activity);
         if (controller != null) controller.stop();
+    }
+
+    private static FoundView findNavBar(Activity activity) {
+        for (String name : NAV_ID_CANDIDATES) {
+            View view = findByName(activity, name);
+            if (view != null) return new FoundView(name, view);
+        }
+        return null;
     }
 
     @SuppressLint("DiscouragedApi")
@@ -96,9 +147,57 @@ public final class SpotifyFloatingBar {
         return id == 0 ? null : activity.getWindow().getDecorView().findViewById(id);
     }
 
+    private static final class FoundView {
+        final String idName;
+        final View view;
+
+        FoundView(String idName, View view) {
+            this.idName = idName;
+            this.view = view;
+        }
+    }
+
+    private static final class PendingWatcher implements ViewTreeObserver.OnGlobalLayoutListener {
+        private final WeakReference<Activity> activityRef;
+        private final View decor;
+        private int attempts;
+
+        PendingWatcher(Activity activity, View decor) {
+            this.activityRef = new WeakReference<>(activity);
+            this.decor = decor;
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            Activity activity = activityRef.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed() || attempts++ > 40) {
+                if (activity != null) PENDING.remove(activity);
+                detach();
+                return;
+            }
+            if (findByName(activity, "main_content") != null && findNavBar(activity) != null) {
+                PENDING.remove(activity);
+                detach();
+                tryAttach(activity);
+            }
+        }
+
+        void detach() {
+            try {
+                if (decor.getViewTreeObserver().isAlive()) {
+                    decor.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override public void onActivityCreated(Activity activity, Bundle state) {}
-        @Override public void onActivityStarted(Activity activity) {}
+
+        @Override
+        public void onActivityStarted(Activity activity) {
+            tryAttach(activity);
+        }
 
         @Override
         public void onActivityResumed(Activity activity) {
@@ -120,6 +219,7 @@ public final class SpotifyFloatingBar {
         private final FrameLayout host;
         private final View decorView;
         private View navBar;
+        private String navIdName;
         private FloatingBar floatingBar;
         private final Map<String, SpotifyTabDiscovery.DiscoveredTab> tabMap = new HashMap<>();
         private final Map<String, BarIcon> iconCache = new HashMap<>();
@@ -133,23 +233,27 @@ public final class SpotifyFloatingBar {
 
         private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::syncSafe;
 
-        Controller(Activity activity, FrameLayout host, View navBar) {
+        Controller(Activity activity, FrameLayout host, View navBar, String navIdName) {
             this.activityRef = new WeakReference<>(activity);
             this.host = host;
             this.decorView = activity.getWindow().getDecorView();
             this.navBar = navBar;
+            this.navIdName = navIdName;
             this.originalNavA11y = navBar.getImportantForAccessibility();
             this.originalNavAlpha = navBar.getAlpha();
         }
 
         void start() {
+            SpotifyGlassDiagnostics.clearError();
             floatingBar = FloatingBar.attach(host, this);
+            SpotifyGlassDiagnostics.setState("Attached, awaiting layout/tabs");
             decorView.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
             host.post(this::syncSafe);
         }
 
         void updateEnabled(boolean on) {
             if (!on) {
+                SpotifyGlassDiagnostics.setState("Disabled by user");
                 stop();
                 Activity activity = activityRef.get();
                 if (activity != null) ATTACHED.remove(activity);
@@ -189,6 +293,8 @@ public final class SpotifyFloatingBar {
             try {
                 sync();
             } catch (Throwable error) {
+                SpotifyGlassDiagnostics.setState("Sync failed; restored stock bar");
+                SpotifyGlassDiagnostics.recordError("sync", error);
                 Log.w(TAG, "Floating bar sync failed; restoring stock navigation bar", error);
                 stop();
                 Activity activity = activityRef.get();
@@ -203,36 +309,44 @@ public final class SpotifyFloatingBar {
                 stop();
                 return;
             }
-            // Refresh navBar reference in case Spotify recreated its main view tree.
-            View currentNav = findByName(activity, "navigation_bar");
-            if (currentNav == null) {
+            FoundView current = findNavBar(activity);
+            if (current == null) {
+                SpotifyGlassDiagnostics.setNavBar(null, "none");
+                SpotifyGlassDiagnostics.setState("Hidden: navigation bar not in view tree");
                 floatingBar.setHidden(true);
                 restoreMiniPlayerOffset();
                 return;
             }
-            if (currentNav != navBar) {
+            if (current.view != navBar) {
                 if (navBar != null) {
                     navBar.setAlpha(originalNavAlpha);
                     navBar.setImportantForAccessibility(originalNavA11y);
                 }
-                navBar = currentNav;
+                navBar = current.view;
+                navIdName = current.idName;
                 originalNavA11y = navBar.getImportantForAccessibility();
                 originalNavAlpha = navBar.getAlpha();
                 lastSignature = "";
                 iconCache.clear();
             }
+            SpotifyGlassDiagnostics.setNavBar(navBar, navIdName);
 
             boolean keyboardOpen = isKeyboardOpen();
             boolean stockVisible = navBar.getVisibility() == View.VISIBLE && navBar.getHeight() > 0 && navBar.isShown();
             if (keyboardOpen || !stockVisible) {
+                SpotifyGlassDiagnostics.setState(keyboardOpen ? "Hidden: keyboard open" : "Hidden: stock bar not shown");
                 floatingBar.setHidden(true);
                 restoreMiniPlayerOffset();
                 return;
             }
 
             List<SpotifyTabDiscovery.DiscoveredTab> discovered = SpotifyTabDiscovery.discover(navBar);
+            SpotifyGlassDiagnostics.setTabs(discovered);
             if (discovered.isEmpty()) {
-                // Leave Spotify's stock bar untouched until valid tabs are laid out.
+                boolean compose = navBar.getClass().getName().contains("Compose");
+                SpotifyGlassDiagnostics.setState(compose
+                        ? "Stock bar is ComposeView (no child Android Views found)"
+                        : "Hidden: 0 tabs discovered inside " + navIdName);
                 floatingBar.setHidden(true);
                 navBar.setAlpha(originalNavAlpha);
                 navBar.setImportantForAccessibility(originalNavA11y);
@@ -275,6 +389,7 @@ public final class SpotifyFloatingBar {
             floatingBar.setHidden(false);
             if (selectedId != null) floatingBar.select(selectedId);
             positionMiniPlayer(activity, lastReservedPx);
+            SpotifyGlassDiagnostics.setState("Active (" + barTabs.size() + " tabs)");
         }
 
         private boolean isKeyboardOpen() {
@@ -292,8 +407,6 @@ public final class SpotifyFloatingBar {
                 mini.setTranslationY(0f);
                 return;
             }
-            // Shift the mini player upward only by the extra space our floating bar needs beyond
-            // Spotify's stock navigation_bar height.
             int extra = Math.max(0, reservedPx - navBar.getHeight());
             mini.setTranslationY(-extra);
             liftedMiniPlayer = mini;
@@ -334,6 +447,7 @@ public final class SpotifyFloatingBar {
 
         @Override
         public void onStopped() {
+            SpotifyGlassDiagnostics.setState("Stopped by FloatingBar error guard");
             stop();
             Activity activity = activityRef.get();
             if (activity != null) ATTACHED.remove(activity);
