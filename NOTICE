@@ -23,10 +23,21 @@ provided that such references:
 Combined Sources and Third-party Code
 -------------------------------------
 
-This combined bundle integrates code from:
+The combined repository and conveyed bundle are licensed under the GNU Affero
+General Public License v3.0 (AGPL-3.0; see LICENSE), per GPL-3.0 section 13.
+
+This bundle integrates code and techniques from:
 
 - spicetify/morphe-patches (https://github.com/spicetify/morphe-patches), GPL-3.0.
 - southstar21dev/southstar21-patches (https://github.com/southstar21dev/southstar21-patches), GPL-3.0.
+- amarinne/spicy-ex (https://github.com/amarinne/spicy-ex), AGPL-3.0.
+  Core synced-lyrics parsing, query planning, caching policy, provider adapters,
+  and AGSL mesh-gradient background technique. Upstream also derives from:
+  - Spicy Lyrics (https://github.com/Spikerko/spicy-lyrics), AGPL-3.0.
+  - Better Lyrics / kawarp (https://github.com/boidushya/better-lyrics), AGPL-3.0.
+  - Apple Music-like Lyrics / AMLL (https://github.com/amll-dev/applemusic-like-lyrics), AGPL-3.0.
+  - Paper Shaders (https://github.com/paper-design/shaders), Apache-2.0
+    (Android/AGSL port: https://github.com/AndreFrelicot/paper-shaders-android).
 
 Parts of the Liquid Glass extensions (the southstar21 style glass drop: its lens shader, its
 movement and the pressed highlight) are adapted from AndroidLiquidGlass by Kyant

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T10:36:00",
-  "description": "## [1.4.1](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.4.1) (2026-12-31)\n\n### Fixes & Diagnostics\n- **Lazy-inflation retry**: watches the window layout until `main_content` and `navigation_bar` appear instead of giving up on the first `onActivityResumed`.\n- **Smarter tab discovery**: skips hairline dividers and full-width scrim/gradient overlays, relaxes vertical alignment checks, checks `hasOnClickListeners()`, and supports fallback nav bar IDs.\n- **In-app Diagnostics**: added live status, view-tree readout, **Copy diagnostics**, and **Re-scan navigation bar** inside **Spicetify → Liquid Glass bar**.",
-  "download_url": "https://raw.githubusercontent.com/Angad06/spicetify-glass-patches/refs/heads/dist/patches-1.4.1.mpp",
+  "created_at": "2026-12-31T10:42:00",
+  "description": "## [1.5.0](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.5.0) (2026-12-31)\n\n### ✨ New Features\n- **Spicy EX lyrics** (from `amarinne/spicy-ex`, AGPL-3.0): Animated word/line-synced lyrics via **AMLL TTML DB**, **LRCLIB**, and optional **SpicyLyrics.org** (with personal client key), featuring an AGSL mesh-gradient animated backdrop (Android 13+), tap-to-seek, 30-day cache, floating **Lyrics** pill, and settings page inside **Spicetify → Spicy EX lyrics**.\n- **License updated to AGPL-3.0** per GPLv3 §13 to cover the combined Spicy EX code.\n\n### Includes all v1.4.1 fixes\n- Lazy-inflation retry, smarter tab discovery, and live **Diagnostics** panel inside **Spicetify → Liquid Glass bar**.",
+  "download_url": "https://raw.githubusercontent.com/Angad06/spicetify-glass-patches/refs/heads/dist/patches-1.5.0.mpp",
   "signature_download_url": "",
-  "version": "1.4.1"
+  "version": "1.5.0"
 }

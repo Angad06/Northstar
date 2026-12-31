@@ -1,19 +1,21 @@
-# Spicetify + Liquid Glass Spotify Patches
+# Spicetify + Liquid Glass + Spicy EX
 
 Combined Android patch bundle for use with **Morphe**, merging:
 
 - **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** — Spicetify themes, Marketplace, extensions, clean sharing links, Home pins, server local files, and UI brand-ad/Premium-tab hiding.
 - **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** — Floating iOS 26-style **Liquid Glass**, **Material 3 Expressive**, and **Solid** navigation bar with live blur, edge refraction, jelly drop physics, and the **Garage** live editor.
+- **[amarinne/spicy-ex](https://github.com/amarinne/spicy-ex)** — Animated word/line-synced lyrics (**AMLL TTML DB**, **LRCLIB**, optional **SpicyLyrics.org** with personal client key), AGSL mesh-gradient animated backdrop (Android 13+), tap-to-seek, 30-day cache, and floating **Lyrics** button.
 
-> **Independent project**: Not affiliated with Spotify, Morphe, Spicetify, or southstar21. See [NOTICE](NOTICE) for name restrictions and third-party attributions.
+> **Independent project**: Not affiliated with Spotify, Morphe, Spicetify, southstar21, or Spicy EX. See [NOTICE](NOTICE) for name restrictions and third-party attributions.
 
-## Patches (9 total)
+## Patches (10 total)
 
 Target APK: **Spotify `9.2.4.2644`** (ARM64 build `148916300`).
 
 | Patch | Default | Description |
 | --- | :---: | --- |
-| **Liquid Glass navigation bar** | Yes | Replaces Spotify's bottom navigation bar with southstar21's floating Liquid Glass, Material 3 Expressive, or Solid bar. Includes `barStyle`, `blurRadius`, `refractionStrength`, `southstar21Style`, and `syncWithSpicetifyTheme` options, plus the full **Garage** editor inside **Spicetify → Liquid Glass bar**. |
+| **Liquid Glass navigation bar** | Yes | Replaces Spotify's bottom navigation bar with southstar21's floating Liquid Glass, Material 3 Expressive, or Solid bar. Includes live **Diagnostics** with **Copy diagnostics** and **Re-scan navigation bar** inside **Spicetify → Liquid Glass bar**. |
+| **Spicy EX lyrics** | Yes | Full-screen animated synced lyrics overlay from **AMLL TTML DB**, **LRCLIB**, and optional **SpicyLyrics.org** (personal key). Includes AGSL mesh-gradient background (Android 13+), word-by-word highlight, tap-to-seek, 30-day cache, and a floating **Lyrics** button. |
 | **Theme colors** | Yes | OLED, Material You, built-in presets, custom colors, and Spicetify Marketplace community themes (`color.ini`, `--spice-*` CSS, background images + blur). |
 | **Spicetify extensions** | Yes | Android ports of Spicetify extensions (Trash Bin, Hide podcasts, Play a random song, Shuffle+, WikiFy, Loopy Loop, Bookmark, Queue Time, and more). |
 | **Clean sharing links** | Yes | Strips tracking parameters from `open.spotify.com` links while keeping timestamps and context. |
@@ -33,13 +35,11 @@ Target APK: **Spotify `9.2.4.2644`** (ARM64 build `148916300`).
    ```
 
 3. Select **Spotify**, provide your stock **Spotify `9.2.4.2644`** APK/APKM (build `148916300`), and patch.
-4. Inside Spotify, open **Profile → Settings and privacy → Spicetify → Liquid Glass bar** to switch between **Liquid Glass**, **Material 3 Expressive**, and **Solid**, toggle **Match Spicetify theme**, or open the **Garage** editor.
-
-> **Compatibility note**: Existing `spicetify/morphe-patches` hooks enforce exact SHA-256 ABI digests (`NativeSettingsAbi`) for Spotify `9.2.4.2644` so they fail safely on incompatible APKs. The `Liquid Glass navigation bar` UI layer discovers tabs dynamically via stable resource IDs (`main_content`, `navigation_bar`, `now_playing_view_container`) and uses dialogs only (compatible with root-mount installs).
+4. Inside Spotify, open **Profile → Settings and privacy → Spicetify**:
+   - **Liquid Glass bar** — switch bar styles, open the **Garage**, or tap **Copy diagnostics**.
+   - **Spicy EX lyrics** — open live lyrics, configure providers, set an optional **SpicyLyrics.org** key, toggle the floating **Lyrics** pill, or clear cached tracks.
 
 ## Building locally
-
-Uses `software.morphe.patches` `2.3.1` and `io.github.morpheapp:morphe-patcher` `2.9.2` from Gradle Plugin Portal & Maven Central (no GitHub Packages token required):
 
 ```bash
 ./gradlew buildAndroid
@@ -50,7 +50,6 @@ The built bundle is written to `patches/build/libs/patches-*.mpp`.
 
 ## License & Credits
 
-- Licensed under [GPL-3.0](LICENSE) with the upstream [NOTICE](NOTICE) retained.
-- Combines [spicetify/morphe-patches](https://github.com/spicetify/morphe-patches) (GPL-3.0) and [southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches) (GPL-3.0).
-- Liquid Glass lens shader and drop physics adapted from [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant (Apache-2.0, see [LICENSES/AndroidLiquidGlass-Apache-2.0.txt](LICENSES/AndroidLiquidGlass-Apache-2.0.txt)).
-- Material 3 Expressive shapes adapted from AndroidX (Apache-2.0, see [LICENSES/AndroidX-Apache-2.0.txt](LICENSES/AndroidX-Apache-2.0.txt)).
+- Licensed under **[AGPL-3.0](LICENSE)** (per GPLv3 §13, combining GPL-3.0 and AGPL-3.0 sources). See [NOTICE](NOTICE) for full attributions.
+- Combines [spicetify/morphe-patches](https://github.com/spicetify/morphe-patches) (GPL-3.0), [southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches) (GPL-3.0), and core synced lyrics from [amarinne/spicy-ex](https://github.com/amarinne/spicy-ex) (AGPL-3.0).
+- AGSL shader technique from [paper-design/shaders](https://github.com/paper-design/shaders) (Apache-2.0); Liquid Glass lens/drop physics from [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) (Apache-2.0); Expressive shapes from AndroidX (Apache-2.0).

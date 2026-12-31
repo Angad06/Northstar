@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import app.spicetify.extension.spotify.extensions.Extensions;
 import app.spicetify.extension.spotify.glass.GlassSettings;
+import app.spicetify.extension.spotify.lyrics.SpicyLyricsSettings;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +33,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     public static final String PAGE_SHARING = "sharing";
     public static final String PAGE_APPEARANCE = "appearance";
     public static final String PAGE_GLASS = "glass";
+    public static final String PAGE_LYRICS = "lyrics";
     public static final String PAGE_SERVER = "server";
     public static final String PAGE_MARKETPLACE = "marketplace";
     /** The Marketplace, opened on its Extensions tab. */
@@ -86,6 +88,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_GLASS.equals(page)) {
             title = "Liquid Glass bar";
             buildGlass(content);
+        } else if (PAGE_LYRICS.equals(page)) {
+            title = "Spicy EX lyrics";
+            buildLyrics(content);
         } else if (PAGE_SERVER.equals(page)) {
             title = "Server files";
             buildServer(content);
@@ -165,6 +170,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_GLASS.equals(page)) {
             content.removeAllViews();
             buildGlass(content);
+        } else if (PAGE_LYRICS.equals(page)) {
+            content.removeAllViews();
+            buildLyrics(content);
         } else if (PAGE_INSTALLED.equals(page)) {
             content.removeAllViews();
             ExtensionSettings.build(this, content);
@@ -197,6 +205,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         any |= category(content, "encore_icon_enhance_24", "Liquid Glass bar",
                 InstalledPatches.liquidGlassNavBar() ? List.of("Liquid Glass", "Material 3 Expressive", "Garage") : List.of(),
                 PAGE_GLASS);
+        any |= category(content, "encore_icon_lyrics_24", "Spicy EX lyrics",
+                InstalledPatches.spicyLyrics() ? List.of("AMLL TTML", "LRCLIB", "SpicyLyrics.org") : List.of(),
+                PAGE_LYRICS);
         any |= category(content, "encore_icon_folder_24", "Server files",
                 InstalledPatches.serverFiles() ? List.of("WebDAV", "Jellyfin") : List.of(), PAGE_SERVER);
         if (InstalledPatches.extensions()) {
@@ -264,6 +275,10 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
 
     private void buildGlass(LinearLayout content) {
         if (InstalledPatches.liquidGlassNavBar()) GlassSettings.build(activity, content, this::refresh);
+    }
+
+    private void buildLyrics(LinearLayout content) {
+        if (InstalledPatches.spicyLyrics()) SpicyLyricsSettings.build(activity, content, this::refresh);
     }
 
     private void buildServer(LinearLayout content) {
