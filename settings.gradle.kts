@@ -1,4 +1,4 @@
-rootProject.name = "spicetify-glass-patches"
+rootProject.name = "northstar"
 
 pluginManagement {
     repositories {

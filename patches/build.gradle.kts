@@ -2,12 +2,12 @@ group = "app.spicetify"
 
 patches {
     about {
-        name = "Spicetify + Liquid Glass Spotify Patches"
-        description = "Combines Spicetify Android customization patches with southstar21's Liquid Glass & Material 3 Expressive floating navigation bar for Spotify."
-        source = "https://github.com/Angad06/spicetify-glass-patches"
-        author = "Angad06 (combining Spicetify & southstar21)"
+        name = "Northstar"
+        description = "Combined Spotify customization patches for Morphe: Spicetify Android patches + southstar21 Liquid Glass & Material 3 Expressive floating navigation bar."
+        source = "https://github.com/Angad06/northstar"
+        author = "Angad06 (Northstar)"
         contact = "na"
-        website = "https://github.com/Angad06/spicetify-glass-patches"
+        website = "https://github.com/Angad06/northstar"
         license = "GPLv3"
     }
 }

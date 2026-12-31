@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="patches-bundle.png" alt="Spicetify + Liquid Glass Logo" width="128" height="128">
+  <img src="patches-bundle.png" alt="Northstar Logo" width="128" height="128">
 </p>
 
-# Spicetify + Liquid Glass Spotify Patches
+# Northstar
 
 Combined Android patch bundle for use with **Morphe**, merging:
 
@@ -13,9 +13,9 @@ Combined Android patch bundle for use with **Morphe**, merging:
 
 ## How to use these patches
 
-Tap the button below to add this source directly to **Morphe Manager**, or manually add `https://github.com/Angad06/spicetify-glass-patches`:
+Tap the button below to add this source directly to **Morphe Manager**, or manually add `https://github.com/Angad06/northstar`:
 
-<a href="https://morphe.software/add-source?github=Angad06/spicetify-glass-patches">
+<a href="https://morphe.software/add-source?github=Angad06/northstar">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
@@ -26,7 +26,7 @@ Inside Spotify, open **Profile → Settings and privacy → Spicetify → Liquid
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.1](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.1](https://github.com/Angad06/northstar/releases/tag/v1.6.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
