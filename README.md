@@ -22,7 +22,7 @@ Inside Spotify, open **Profile → Settings and privacy → Spicetify → Liquid
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.0](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.1](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.6.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

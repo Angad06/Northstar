@@ -1,3 +1,9 @@
+## [1.6.1](https://github.com/Angad06/spicetify-glass-patches/compare/v1.6.0...v1.6.1) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* align repository with morphe-patches-template and fix CI lint for automated releases ([78537df](https://github.com/Angad06/spicetify-glass-patches/commit/78537df68a7b4a9f3b5047a30aeeb7ddf38a0a1b))
+
 ## [1.4.0](https://github.com/spicetify/morphe-patches/compare/v1.3.0...v1.4.0) (2026-12-07)
 
 ### 🐛 Bug Fixes
