@@ -1,3 +1,10 @@
+## [1.6.2](https://github.com/Angad06/northstar/compare/v1.6.1...v1.6.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* rename repository and bundle branding to Northstar ([3069071](https://github.com/Angad06/northstar/commit/3069071f0d14dcc69d2b0878487194c2762d8476))
+* use Google Maven Central mirror in CI to avoid 429s and polish README ([fb566b8](https://github.com/Angad06/northstar/commit/fb566b8e3a88c185d4789c59fefd4ba065691e50))
+
 ## [1.6.1](https://github.com/Angad06/spicetify-glass-patches/compare/v1.6.0...v1.6.1) (2026-12-31)
 
 ### 🐛 Bug Fixes
