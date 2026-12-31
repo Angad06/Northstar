@@ -39,8 +39,4 @@ public final class InstalledPatches {
     public static boolean liquidGlassNavBar() {
         return false;
     }
-
-    public static boolean spicyLyrics() {
-        return false;
-    }
 }

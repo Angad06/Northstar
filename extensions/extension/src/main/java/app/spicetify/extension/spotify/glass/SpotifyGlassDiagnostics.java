@@ -107,6 +107,10 @@ public final class SpotifyGlassDiagnostics {
         if (lines >= 24 || depth > maxDepth) return out.toString();
         for (int i = 0; i < depth; i++) out.append("  ");
         out.append(view.getClass().getSimpleName());
+        Class<?> sup = view.getClass().getSuperclass();
+        if (sup != null && sup != Object.class && sup != View.class && sup != ViewGroup.class) {
+            out.append("(:").append(sup.getSimpleName()).append(")");
+        }
         if (view.getId() != View.NO_ID) {
             try {
                 out.append("#").append(view.getResources().getResourceEntryName(view.getId()));

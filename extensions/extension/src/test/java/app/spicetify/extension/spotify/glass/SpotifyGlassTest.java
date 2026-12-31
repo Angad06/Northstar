@@ -115,6 +115,28 @@ public class SpotifyGlassTest {
         assertFalse(tabs.get(3).opens);
     }
 
+    @Test
+    public void computesVirtualSlotCentersAndResolvesInnerChild() {
+        float[] ltr0 = SpotifyFloatingBar.slotCenter(720, 92, 0, 4, false);
+        float[] ltr3 = SpotifyFloatingBar.slotCenter(720, 92, 3, 4, false);
+        assertEquals(90f, ltr0[0], 0.01f);
+        assertEquals(46f, ltr0[1], 0.01f);
+        assertEquals(630f, ltr3[0], 0.01f);
+
+        float[] rtl0 = SpotifyFloatingBar.slotCenter(720, 92, 0, 4, true);
+        assertEquals(630f, rtl0[0], 0.01f);
+
+        android.widget.FrameLayout container = new android.widget.FrameLayout(context);
+        container.layout(0, 0, 720, 92);
+        View yg4 = new View(context);
+        yg4.layout(0, 0, 720, 92);
+        container.addView(yg4);
+        assertEquals(yg4, SpotifyFloatingBar.resolveTouchTarget(container));
+
+        assertEquals(4, SpotifyBarApp.spotifyTabs(null, false).size());
+        assertEquals(5, SpotifyBarApp.spotifyTabs(null, true).size());
+    }
+
     private void addTab(LinearLayout parent, int left, String label, boolean selected) {
         LinearLayout item = new LinearLayout(context);
         item.setOrientation(LinearLayout.VERTICAL);

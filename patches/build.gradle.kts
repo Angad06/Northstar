@@ -2,13 +2,13 @@ group = "app.spicetify"
 
 patches {
     about {
-        name = "Spicetify + Liquid Glass + Spicy EX"
-        description = "Combines Spicetify Android patches, southstar21's Liquid Glass / Material 3 Expressive navigation bar, and Spicy EX synced lyrics for Spotify."
+        name = "Spicetify + Liquid Glass Spotify Patches"
+        description = "Combines Spicetify Android customization patches with southstar21's Liquid Glass & Material 3 Expressive floating navigation bar for Spotify."
         source = "https://github.com/Angad06/spicetify-glass-patches"
-        author = "Angad06 (combining Spicetify, southstar21 & Spicy EX)"
+        author = "Angad06 (combining Spicetify & southstar21)"
         contact = "na"
         website = "https://github.com/Angad06/spicetify-glass-patches"
-        license = "AGPLv3"
+        license = "GPLv3"
     }
 }
 

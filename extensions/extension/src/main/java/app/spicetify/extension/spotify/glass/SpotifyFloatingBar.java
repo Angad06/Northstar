@@ -6,8 +6,12 @@ import android.app.Application;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import app.southstar21.extension.shared.bar.BarIcon;
@@ -15,6 +19,8 @@ import app.southstar21.extension.shared.bar.BarKit;
 import app.southstar21.extension.shared.bar.BarSettings;
 import app.southstar21.extension.shared.bar.BarTab;
 import app.southstar21.extension.shared.bar.FloatingBar;
+import app.spicetify.extension.spotify.settings.InstalledPatches;
+import app.spicetify.extension.spotify.settings.PatchSettings;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,14 +30,21 @@ import java.util.WeakHashMap;
 
 /**
  * Attaches southstar21's floating Liquid Glass / Material 3 Expressive navigation bar over
- * Spotify's main screen while delegating clicks and live icon rendering to Spotify's stock
- * {@code navigation_bar} view hierarchy.
+ * Spotify's main screen.
+ * <p>
+ * When Spotify's {@code navigation_bar} exposes Android child tab Views, they are mirrored live
+ * via {@link SpotifyTabDiscovery}. When Spotify renders its bar inside a custom/obfuscated Compose
+ * view with no child Android Views (e.g. {@code MainLayoutContentContainerView -> yg4} on 9.2.4.2644),
+ * this controller falls back to a slot-mapped virtual bar that hides the stock bar visually and
+ * forwards synthetic touch taps directly into the matching horizontal slot.
  */
 public final class SpotifyFloatingBar {
     private static final String TAG = "SpicetifyGlass";
     private static final String[] NAV_ID_CANDIDATES = {
             "navigation_bar", "bottom_navigation", "bottom_nav_bar", "bottom_bar", "nav_bar", "tab_bar"
     };
+    private static final int MIN_VIRTUAL_WIDTH_PX = 200;
+    private static final int MIN_VIRTUAL_HEIGHT_PX = 36;
     private static final Map<Activity, Controller> ATTACHED = new WeakHashMap<>();
     private static final Map<Activity, PendingWatcher> PENDING = new WeakHashMap<>();
     private static boolean installed;
@@ -79,6 +92,61 @@ public final class SpotifyFloatingBar {
         tryAttach(activity);
     }
 
+    /** Computes the horizontal tap center X/Y for slot {@code index} out of {@code count}, RTL-aware. */
+    static float[] slotCenter(int width, int height, int index, int count, boolean rtl) {
+        int safeCount = Math.max(1, count);
+        int slot = Math.max(0, Math.min(safeCount - 1, rtl ? (safeCount - 1 - index) : index));
+        return new float[]{
+                width * ((slot + 0.5f) / safeCount),
+                height * 0.5f
+        };
+    }
+
+    /** Returns the inner full-size child (such as Spotify's {@code yg4}) if present, else {@code navBar}. */
+    static View resolveTouchTarget(View navBar) {
+        if (navBar instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) navBar;
+            if (group.getChildCount() == 1) {
+                View child = group.getChildAt(0);
+                if (child.getVisibility() == View.VISIBLE && child.getWidth() > 0 && child.getHeight() > 0) {
+                    return child;
+                }
+            }
+        }
+        return navBar;
+    }
+
+    /** Dispatches a realistic ACTION_DOWN + ACTION_UP pair into a virtual tab slot. */
+    static boolean dispatchSlotTap(View navBar, int index, int count) {
+        if (navBar == null || count <= 0) return false;
+        View target = resolveTouchTarget(navBar);
+        int w = target.getWidth();
+        int h = target.getHeight();
+        if (w <= 0 || h <= 0) return false;
+        boolean rtl = target.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float[] center = slotCenter(w, h, index, count, rtl);
+        long downTime = SystemClock.uptimeMillis();
+
+        MotionEvent down = MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, center[0], center[1], 0);
+        down.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        target.dispatchTouchEvent(down);
+        down.recycle();
+
+        target.postDelayed(() -> {
+            long upTime = SystemClock.uptimeMillis();
+            MotionEvent up = MotionEvent.obtain(downTime, Math.max(downTime + 16L, upTime),
+                    MotionEvent.ACTION_UP, center[0], center[1], 0);
+            up.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+            target.dispatchTouchEvent(up);
+            up.recycle();
+        }, 16L);
+        return true;
+    }
+
+    private static boolean isSpotifyMain(Activity activity) {
+        return activity.getClass().getName().endsWith("SpotifyMainActivity");
+    }
+
     private static void tryAttach(Activity activity) {
         if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
         SpotifyGlassDiagnostics.setActivity(activity.getClass().getName());
@@ -97,8 +165,9 @@ public final class SpotifyFloatingBar {
             View content = activity.findViewById(android.R.id.content);
             SpotifyGlassDiagnostics.setMainContent(mainContent, "main_content");
             SpotifyGlassDiagnostics.setNavBar(nav == null ? null : nav.view, nav == null ? "none" : nav.idName);
-            if (mainContent == null || nav == null || !(content instanceof FrameLayout)) {
-                SpotifyGlassDiagnostics.setState("Waiting for Spotify views (main_content/navigation_bar)");
+            boolean hostEligible = mainContent != null || isSpotifyMain(activity);
+            if (!hostEligible || nav == null || !(content instanceof FrameLayout)) {
+                SpotifyGlassDiagnostics.setState("Waiting for Spotify views (navigation_bar)");
                 watchUntilReady(activity);
                 return;
             }
@@ -170,12 +239,13 @@ public final class SpotifyFloatingBar {
         @Override
         public void onGlobalLayout() {
             Activity activity = activityRef.get();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed() || attempts++ > 40) {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed() || attempts++ > 60) {
                 if (activity != null) PENDING.remove(activity);
                 detach();
                 return;
             }
-            if (findByName(activity, "main_content") != null && findNavBar(activity) != null) {
+            boolean hostReady = findByName(activity, "main_content") != null || isSpotifyMain(activity);
+            if (hostReady && findNavBar(activity) != null) {
                 PENDING.remove(activity);
                 detach();
                 tryAttach(activity);
@@ -223,6 +293,9 @@ public final class SpotifyFloatingBar {
         private FloatingBar floatingBar;
         private final Map<String, SpotifyTabDiscovery.DiscoveredTab> tabMap = new HashMap<>();
         private final Map<String, BarIcon> iconCache = new HashMap<>();
+        private List<BarTab> virtualTabs = new ArrayList<>();
+        private boolean virtualMode;
+        private String virtualSelectedId = "home";
         private final Rect visibleFrame = new Rect();
         private String lastSignature = "";
         private int lastReservedPx;
@@ -342,24 +415,31 @@ public final class SpotifyFloatingBar {
 
             List<SpotifyTabDiscovery.DiscoveredTab> discovered = SpotifyTabDiscovery.discover(navBar);
             SpotifyGlassDiagnostics.setTabs(discovered);
-            if (discovered.isEmpty()) {
-                boolean compose = navBar.getClass().getName().contains("Compose");
-                SpotifyGlassDiagnostics.setState(compose
-                        ? "Stock bar is ComposeView (no child Android Views found)"
-                        : "Hidden: 0 tabs discovered inside " + navIdName);
-                floatingBar.setHidden(true);
-                navBar.setAlpha(originalNavAlpha);
-                navBar.setImportantForAccessibility(originalNavA11y);
-                restoreMiniPlayerOffset();
+            if (!discovered.isEmpty()) {
+                applyViewTabs(activity, discovered);
                 return;
             }
 
-            // Keep Spotify's bar VISIBLE at alpha 0 so live icons continue receiving updates and
-            // Spotify's own layout/click handlers remain active.
+            // Fallback for custom/obfuscated Compose navigation bars (e.g. MainLayoutContentContainerView -> yg4)
+            // that render tabs on canvas with 0 Android child Views.
+            if (navBar.getWidth() >= MIN_VIRTUAL_WIDTH_PX && navBar.getHeight() >= MIN_VIRTUAL_HEIGHT_PX) {
+                applyVirtualSlotBar(activity);
+                return;
+            }
+
+            SpotifyGlassDiagnostics.setState("Hidden: waiting for navigation_bar size");
+            floatingBar.setHidden(true);
+            navBar.setAlpha(originalNavAlpha);
+            navBar.setImportantForAccessibility(originalNavA11y);
+            restoreMiniPlayerOffset();
+        }
+
+        private void applyViewTabs(Activity activity, List<SpotifyTabDiscovery.DiscoveredTab> discovered) {
+            virtualMode = false;
             navBar.setAlpha(0f);
             navBar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 
-            StringBuilder sig = new StringBuilder();
+            StringBuilder sig = new StringBuilder("view:");
             String selectedId = null;
             tabMap.clear();
             List<BarTab> barTabs = new ArrayList<>(discovered.size());
@@ -389,7 +469,26 @@ public final class SpotifyFloatingBar {
             floatingBar.setHidden(false);
             if (selectedId != null) floatingBar.select(selectedId);
             positionMiniPlayer(activity, lastReservedPx);
-            SpotifyGlassDiagnostics.setState("Active (" + barTabs.size() + " tabs)");
+            SpotifyGlassDiagnostics.setState("Active — view mode (" + barTabs.size() + " tabs)");
+        }
+
+        private void applyVirtualSlotBar(Activity activity) {
+            virtualMode = true;
+            boolean premiumVisible = !(InstalledPatches.hidePremiumTab() && PatchSettings.hidePremiumTabEnabled());
+            String nextSig = "virtual:" + premiumVisible;
+            if (!nextSig.equals(lastSignature)) {
+                lastSignature = nextSig;
+                virtualTabs = SpotifyBarApp.spotifyTabs(activity, premiumVisible);
+                floatingBar.setTabs(virtualTabs);
+            }
+            navBar.setAlpha(0f);
+            navBar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            floatingBar.setHidden(false);
+            floatingBar.select(virtualSelectedId);
+            positionMiniPlayer(activity, lastReservedPx);
+            View target = resolveTouchTarget(navBar);
+            SpotifyGlassDiagnostics.setState("Active — virtual slot bar (" + virtualTabs.size()
+                    + " tabs, target=" + target.getClass().getSimpleName() + ")");
         }
 
         private boolean isKeyboardOpen() {
@@ -420,6 +519,15 @@ public final class SpotifyFloatingBar {
 
         @Override
         public void onTab(BarTab tab) {
+            if (virtualMode) {
+                int index = indexOfVirtual(tab.id);
+                if (index >= 0) {
+                    if (tab.opens) virtualSelectedId = tab.id;
+                    dispatchSlotTap(navBar, index, virtualTabs.size());
+                    if (tab.opens && floatingBar != null) floatingBar.select(tab.id);
+                }
+                return;
+            }
             SpotifyTabDiscovery.DiscoveredTab target = tabMap.get(tab.id);
             if (target != null && target.clickTarget != null) {
                 target.clickTarget.performClick();
@@ -434,8 +542,16 @@ public final class SpotifyFloatingBar {
 
         @Override
         public boolean onHold(BarTab tab) {
+            if (virtualMode) return false;
             SpotifyTabDiscovery.DiscoveredTab target = tabMap.get(tab.id);
             return target != null && target.clickTarget != null && target.clickTarget.performLongClick();
+        }
+
+        private int indexOfVirtual(String id) {
+            for (int i = 0; i < virtualTabs.size(); i++) {
+                if (virtualTabs.get(i).id.equals(id)) return i;
+            }
+            return -1;
         }
 
         @Override

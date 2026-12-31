@@ -8,7 +8,6 @@ import app.spicetify.extension.spotify.home.HomePins;
 import app.spicetify.extension.spotify.localserver.ServerConfig;
 import app.spicetify.extension.spotify.localserver.ServerProcess;
 import app.spicetify.extension.spotify.localserver.ServerIndex;
-import app.spicetify.extension.spotify.lyrics.SpicyLyricsOverlay;
 import app.spicetify.extension.spotify.theme.ThemeRuntime;
 
 public final class PatchSettings {
@@ -38,7 +37,6 @@ public final class PatchSettings {
         if (InstalledPatches.themeColors()) ThemeRuntime.install(context);
         if (InstalledPatches.extensions()) ActivityTracker.install(context);
         if (InstalledPatches.liquidGlassNavBar()) SpotifyFloatingBar.install(context);
-        if (InstalledPatches.spicyLyrics()) SpicyLyricsOverlay.install(context);
     }
 
     /** The application context Spotify's onCreate passed to {@link #initialize}, or null before then. */

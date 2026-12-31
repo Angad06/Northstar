@@ -71,12 +71,28 @@ public final class SpotifyBarApp extends BarApp {
 
     @Override
     public List<BarTab> previewTabs(Activity activity) {
-        return Arrays.asList(
-                new BarTab("home", "Home", encoreOrFallback(activity, "encore_icon_home_active_24", "encore_icon_home_24", 0)),
-                new BarTab("search", "Search", encoreOrFallback(activity, "encore_icon_search_active_24", "encore_icon_search_24", 1)),
-                new BarTab("library", "Your Library", encoreOrFallback(activity, "encore_icon_collection_active_24", "encore_icon_collection_24", 2)),
-                new BarTab("create", "Create", encoreOrFallback(activity, "encore_icon_plus_alt_24", "encore_icon_plus_alt_24", 3)).button()
-        );
+        return spotifyTabs(activity, false);
+    }
+
+    /**
+     * Builds Spotify's bottom navigation tabs using Encore drawables (with vector fallbacks),
+     * matching the 4-tab layout when Premium is hidden or 5-tab layout when Premium is shown.
+     */
+    public static List<BarTab> spotifyTabs(Activity activity, boolean includePremium) {
+        List<BarTab> tabs = new java.util.ArrayList<>(includePremium ? 5 : 4);
+        tabs.add(new BarTab("home", "Home",
+                encoreOrFallback(activity, "encore_icon_home_active_24", "encore_icon_home_24", 0)));
+        tabs.add(new BarTab("search", "Search",
+                encoreOrFallback(activity, "encore_icon_search_active_24", "encore_icon_search_24", 1)));
+        tabs.add(new BarTab("library", "Your Library",
+                encoreOrFallback(activity, "encore_icon_collection_active_24", "encore_icon_collection_24", 2)));
+        tabs.add(new BarTab("create", "Create",
+                encoreOrFallback(activity, "encore_icon_plus_alt_24", "encore_icon_plus_alt_24", 3)).button());
+        if (includePremium) {
+            tabs.add(new BarTab("premium", "Premium",
+                    encoreOrFallback(activity, "encore_icon_spotify_logo_24", "encore_icon_spotify_logo_24", 4)));
+        }
+        return tabs;
     }
 
     @Override
@@ -216,10 +232,16 @@ public final class SpotifyBarApp extends BarApp {
                     canvas.drawLine(size * 0.68f, p + s * 0.08f, size - p, size - p, paint);
                     break;
                 }
-                default: { // Create (+)
+                case 3: { // Create (+)
                     paint.setStyle(Paint.Style.STROKE);
                     canvas.drawLine(size * 0.5f, p, size * 0.5f, size - p, paint);
                     canvas.drawLine(p, size * 0.5f, size - p, size * 0.5f, paint);
+                    break;
+                }
+                default: { // Premium (badge circle)
+                    paint.setStyle(selected ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE);
+                    float r = s * 0.42f;
+                    canvas.drawCircle(size * 0.5f, size * 0.5f, r, paint);
                     break;
                 }
             }
