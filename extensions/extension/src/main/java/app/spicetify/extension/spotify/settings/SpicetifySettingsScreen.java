@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import app.spicetify.extension.spotify.extensions.AdaptivePlayback;
 import app.spicetify.extension.spotify.extensions.Extensions;
 import app.spicetify.extension.spotify.glass.GlassSettings;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ import java.util.List;
 public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     public static final String PAGE_ADS = "ads";
     public static final String PAGE_HOME = "home";
+    public static final String PAGE_PLAYBACK = "playback";
     public static final String PAGE_SHARING = "sharing";
     public static final String PAGE_APPEARANCE = "appearance";
     public static final String PAGE_GLASS = "glass";
@@ -77,6 +79,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_HOME.equals(page)) {
             title = "Home and navigation";
             buildHome(content);
+        } else if (PAGE_PLAYBACK.equals(page)) {
+            title = "Playback";
+            buildPlayback(content);
         } else if (PAGE_SHARING.equals(page)) {
             title = "Sharing";
             buildSharing(content);
@@ -165,6 +170,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_GLASS.equals(page)) {
             content.removeAllViews();
             buildGlass(content);
+        } else if (PAGE_PLAYBACK.equals(page)) {
+            content.removeAllViews();
+            buildPlayback(content);
         } else if (PAGE_INSTALLED.equals(page)) {
             content.removeAllViews();
             ExtensionSettings.build(this, content);
@@ -190,6 +198,8 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         if (InstalledPatches.hidePremiumTab()) home.add("Premium tab");
         if (InstalledPatches.homePins()) home.add("Home shortcuts");
         any |= category(content, "encore_icon_home_24", "Home and navigation", home, PAGE_HOME);
+        any |= category(content, "encore_icon_play_24", "Playback",
+                InstalledPatches.adaptivePlayback() ? List.of("Adaptive playback") : List.of(), PAGE_PLAYBACK);
         any |= category(content, "encore_icon_share_android_24", "Sharing",
                 InstalledPatches.cleanSharing() ? List.of("Clean sharing links") : List.of(), PAGE_SHARING);
         any |= category(content, "encore_icon_edit_24", "Appearance",
@@ -247,6 +257,22 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
                     });
         }
         if (InstalledPatches.homePins()) HomePinsSettings.build(this, content);
+    }
+
+    private void buildPlayback(LinearLayout content) {
+        if (!InstalledPatches.adaptivePlayback()) return;
+        SpotifyStyle.toggleRow(content, "Adaptive playback",
+                "Pause Spotify when media volume drops to 0 (or is muted) and resume when you raise it back up. "
+                        + "Changes apply immediately.",
+                AdaptivePlayback.isEnabled(this),
+                (button, enabled) -> {
+                    AdaptivePlayback.setEnabled(this, enabled);
+                    refresh();
+                });
+        TextView status = SpotifyStyle.body(this, "Status: " + AdaptivePlayback.status());
+        int pad = SpotifyStyle.dp(this, 16);
+        status.setPadding(pad, SpotifyStyle.dp(this, 4), pad, pad);
+        content.addView(status);
     }
 
     private void buildSharing(LinearLayout content) {

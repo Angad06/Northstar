@@ -3,6 +3,7 @@ package app.spicetify.extension.spotify.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 import app.spicetify.extension.spotify.extensions.ActivityTracker;
+import app.spicetify.extension.spotify.extensions.AdaptivePlayback;
 import app.spicetify.extension.spotify.glass.SpotifyFloatingBar;
 import app.spicetify.extension.spotify.home.HomePins;
 import app.spicetify.extension.spotify.localserver.ServerConfig;
@@ -37,6 +38,7 @@ public final class PatchSettings {
         if (InstalledPatches.themeColors()) ThemeRuntime.install(context);
         if (InstalledPatches.extensions()) ActivityTracker.install(context);
         if (InstalledPatches.liquidGlassNavBar()) SpotifyFloatingBar.install(context);
+        if (InstalledPatches.adaptivePlayback()) AdaptivePlayback.install(context);
     }
 
     /** The application context Spotify's onCreate passed to {@link #initialize}, or null before then. */

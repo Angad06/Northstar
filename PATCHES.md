@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.6.2** (`main`) · **9 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.6.2** (`main`) · **10 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,7 @@
 
 | Patch | Details |
 |---|---|
+| **Adaptive playback** | Pauses Spotify when media volume is turned to 0 (or muted) and automatically resumes when you turn volume back up. Toggle anytime in Spicetify settings under Playback. Changes apply immediately without restarting.<br><sub>Options: Enabled by default</sub> |
 | **Clean sharing links** | Removes sharing identifiers and marketing parameters from open.spotify.com links. Keeps playback timestamps, context, and other parameters. |
 | **Hide Home and Browse ads** | Hides image and video brand-ad sections on Home and Browse. Does not suppress audio ads, player ads, or upgrade prompts. Experimental. |
 | **Hide Premium tab** | Hides the Premium navigation tab. Change this in Spicetify settings, then restart Spotify. Does not change your subscription or remove other ads. |

@@ -14,7 +14,7 @@ Spicetify themes, Marketplace & 36 desktop extensions — fused with southstar21
   </a>
   <img src="https://img.shields.io/badge/Spotify-9.2.4.2644-1DB954?style=flat-square&logo=spotify&logoColor=white" alt="Spotify 9.2.4.2644">
   <img src="https://img.shields.io/badge/ARM64-148916300-222222?style=flat-square" alt="ARM64 build 148916300">
-  <img src="https://img.shields.io/badge/patches-9-blue?style=flat-square" alt="9 patches">
+  <img src="https://img.shields.io/badge/patches-10-blue?style=flat-square" alt="10 patches">
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/license-GPL--3.0-orange?style=flat-square" alt="GPL-3.0 License">
   </a>
@@ -42,11 +42,12 @@ Spicetify themes, Marketplace & 36 desktop extensions — fused with southstar21
 
 ## ✨ What's inside
 
-Northstar combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** and **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** into a single **9-patch** bundle. Everything lives inside Spotify under **Profile → Settings and privacy → Spicetify**.
+Northstar combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** and **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** into a single **10-patch** bundle — plus Android-style **Adaptive playback**. Everything lives inside Spotify under **Profile → Settings and privacy → Spicetify**.
 
 | Patch | Default | Category | Summary |
 |---|:---:|---|---|
 | **Liquid Glass navigation bar** | On | Navigation | Floating iOS 26-style Liquid Glass, Material 3 Expressive, or Solid bar with live blur, refraction, jelly physics, Garage editor, and theme syncing |
+| **Adaptive playback** | On | Playback | Automatically pauses Spotify when media volume drops to 0 (or is muted) and resumes when you raise it back up — no restart needed to toggle |
 | **Theme colors** | On | Appearance | Built-in presets, OLED, Material You, custom colors, Spicetify Marketplace themes, `color.ini` / `--spice-*` CSS import, and background images |
 | **Spicetify extensions** | On | Extensions | 36 Android ports of desktop Spicetify extensions, each off until enabled in the Marketplace's Extensions tab |
 | **Clean sharing links** | On | Privacy | Strips `si`, `pi`, and `utm_*` tracking parameters from `open.spotify.com` links while preserving timestamps and context |
@@ -79,6 +80,18 @@ Brings southstar21's signature floating navigation bar straight to Spotify, deep
 | **Refraction strength** | `refractionStrength` | `60` | `Off` (`0`), `Subtle` (`30`), `Default` (`60`), `Strong` (`100`) — range `0–100` | Edge lens bending strength *(Android 13+)* |
 | **southstar21 style** | `southstar21Style` | `true` | `true` / `false` | Thicker glass with wobbling jelly refraction drop |
 | **Match Spicetify theme** | `syncWithSpicetifyTheme` | `true` | `true` / `false` | Tint the bar using your active Spicetify theme |
+
+---
+
+## 🔉 Adaptive playback
+
+Android-style auto-pause and resume tied directly to media volume — toggle anytime under **Profile → Settings and privacy → Spicetify → Playback** with **no restart required**.
+
+- **Auto-pause at volume 0 or mute**: stops local Spotify playback as soon as media volume (`STREAM_MUSIC`) hits `0` or is muted.
+- **Auto-resume when raised back up**: picks right back up when you raise volume above `0` (using `only_for_local_device` so it never starts a remote Spotify Connect speaker).
+- **Smart safeguards**: ignores non-music volume streams, skips remote Spotify Connect playback, respects manual Play or track changes at volume 0, and won't resume during phone calls or when another app (like YouTube) is playing audio.
+- **Works across Android 7–17**: watches both `VOLUME_CHANGED_ACTION` and `Settings.System` with Esperanto `ContextPlayer` commands and strict `KEYCODE_MEDIA_PAUSE` / `KEYCODE_MEDIA_PLAY` fallback.
+- **Patch option**: `enabledByDefault` (`true` by default) in Morphe Manager.
 
 ---
 
@@ -229,11 +242,11 @@ Uninstall the patched app and reinstall Spotify from Google Play. Because stock 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.6.2](https://github.com/Angad06/Northstar/releases/tag/v1.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.6.2](https://github.com/Angad06/Northstar/releases/tag/v1.6.2)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 9 | `9.2.4.2644` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
+| 1 | [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 10 | `9.2.4.2644` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
 <!-- PATCHES_END -->
 
 ---

@@ -3,6 +3,45 @@
   "version": "1.6.2",
   "patches": [
     {
+      "name": "Adaptive playback",
+      "description": "Pauses Spotify when media volume is turned to 0 (or muted) and automatically resumes when you turn volume back up. Toggle anytime in Spicetify settings under Playback. Changes apply immediately without restarting.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enabledByDefault",
+          "title": "Enabled by default",
+          "description": "Start with adaptive playback turned on. You can toggle it anytime in Spicetify settings.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Clean sharing links",
       "description": "Removes sharing identifiers and marketing parameters from open.spotify.com links. Keeps playback timestamps, context, and other parameters.",
       "default": true,
