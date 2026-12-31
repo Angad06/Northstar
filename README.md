@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="patches-bundle.png" alt="Spicetify + Liquid Glass Logo" width="128" height="128">
+</p>
+
 # Spicetify + Liquid Glass Spotify Patches
 
 Combined Android patch bundle for use with **Morphe**, merging:
