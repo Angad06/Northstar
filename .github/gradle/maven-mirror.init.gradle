@@ -1,0 +1,53 @@
+def mirrorUrl = "https://maven-central.storage-download.googleapis.com/maven2/"
+def rewriteRepos = { repos ->
+    repos.withType(MavenArtifactRepository).all { repo ->
+        def u = repo.url.toString()
+        if (u.contains("repo.maven.apache.org/maven2") || u.contains("repo1.maven.org/maven2")) {
+            repo.url = uri(mirrorUrl)
+        }
+    }
+}
+
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri(mirrorUrl)
+        }
+        google()
+        maven { url = uri("https://jitpack.io") }
+        gradlePluginPortal {
+            content {
+                includeGroup("software.morphe.patches")
+                includeGroup("software.morphe")
+            }
+        }
+    }
+}
+
+settingsEvaluated { settings ->
+    rewriteRepos(settings.dependencyResolutionManagement.repositories)
+    settings.dependencyResolutionManagement.repositories {
+        maven {
+            name = "GoogleMavenCentralMirror"
+            url = uri(mirrorUrl)
+        }
+        google()
+        maven { url = uri("https://jitpack.io") }
+    }
+}
+
+gradle.projectsEvaluated { g ->
+    g.allprojects { p ->
+        rewriteRepos(p.buildscript.repositories)
+        rewriteRepos(p.repositories)
+    }
+}
+
+allprojects { p ->
+    rewriteRepos(p.buildscript.repositories)
+    rewriteRepos(p.repositories)
+    p.tasks.withType(Test).configureEach {
+        systemProperty("robolectric.dependency.repo.url", mirrorUrl)
+    }
+}

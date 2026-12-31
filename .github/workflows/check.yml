@@ -19,6 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Configure Maven Central mirror
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cp .github/gradle/maven-mirror.init.gradle "$HOME/.gradle/init.d/maven-mirror.gradle"
+
       - name: Test and build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
