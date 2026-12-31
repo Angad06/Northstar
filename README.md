@@ -7,33 +7,27 @@ Combined Android patch bundle for use with **Morphe**, merging:
 
 > **Independent project**: Not affiliated with Spotify, Morphe, Spicetify, or southstar21. See [NOTICE](NOTICE) for name restrictions and third-party attributions.
 
-## Patches (9 total)
+## How to use these patches
 
-Target APK: **Spotify `9.2.4.2644`** (ARM64 build `148916300`).
+Tap the button below to add this source directly to **Morphe Manager**, or manually add `https://github.com/Angad06/spicetify-glass-patches`:
 
-| Patch | Default | Description |
-| --- | :---: | --- |
-| **Liquid Glass navigation bar** | Yes | Replaces Spotify's bottom navigation bar (including Spotify's custom/Compose `yg4` bar via slot-mapped synthetic touch forwarding) with southstar21's floating Liquid Glass, Material 3 Expressive, or Solid bar. Includes live **Diagnostics** inside **Spicetify → Liquid Glass bar**. |
-| **Theme colors** | Yes | OLED, Material You, built-in presets, custom colors, and Spicetify Marketplace community themes (`color.ini`, `--spice-*` CSS, background images + blur). |
-| **Spicetify extensions** | Yes | Android ports of Spicetify extensions (Trash Bin, Hide podcasts, Play a random song, Shuffle+, WikiFy, Loopy Loop, Bookmark, Queue Time, and more). |
-| **Clean sharing links** | Yes | Strips tracking parameters from `open.spotify.com` links while keeping timestamps and context. |
-| **Pin shortcuts on Home** | Yes | Pin playlists, albums, or Liked Songs first on Home. |
-| **Hide Home and Browse ads** | Yes | Hides visual brand-ad sections on Home and Browse (does not suppress audio ads). |
-| **Hide player ad cards** | Yes | Hides visual brand-ad cards in Now Playing (does not suppress audio ads). |
-| **Hide Premium tab** | Yes | Hides the Premium navigation tab (does not alter subscription). |
-| **Local files from a server** | Opt-in | Streams an HTTPS WebDAV folder or Jellyfin library into Local Files / Your Library. |
+<a href="https://morphe.software/add-source?github=Angad06/spicetify-glass-patches">
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
+</a>
 
-## Add to Morphe Manager
+> **Important**: Disable the standalone `Spicetify Android patches` source if you already have it added — both bundles patch `Lp/cve1;` and will conflict if enabled together on Spotify.
 
-1. Open **Sources → Add → Remote** in Morphe Manager and **disable the standalone `Spicetify Android patches` source** if you had it added (it conflicts with this bundle because both patch `Lp/cve1;`).
-2. Paste this source URL:
+Inside Spotify, open **Profile → Settings and privacy → Spicetify → Liquid Glass bar** to switch bar styles, open the **Garage**, or view/copy **Diagnostics**.
 
-   ```text
-   https://raw.githubusercontent.com/Angad06/spicetify-glass-patches/refs/heads/main/patches-bundle.json
-   ```
+## Patches list
 
-3. Select **Spotify**, provide your stock **Spotify `9.2.4.2644`** APK/APKM (build `148916300`), and patch.
-4. Inside Spotify, open **Profile → Settings and privacy → Spicetify → Liquid Glass bar** to switch bar styles, open the **Garage**, or view/copy **Diagnostics**.
+<!-- PATCHES_START -->
+> **[v1.6.0](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.6.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**9 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+
+| # | App | Patches | Version | Package |
+|---|---|---|---|---|
+| 1 | [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 9 | `9.2.4.2644` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
+<!-- PATCHES_END -->
 
 ## Building locally
 
@@ -44,9 +38,15 @@ Target APK: **Spotify `9.2.4.2644`** (ARM64 build `148916300`).
 
 The built bundle is written to `patches/build/libs/patches-*.mpp`.
 
+## Compatibility & Notes
+
+- Target APK: **Spotify `9.2.4.2644`** (ARM64 build `148916300`).
+- On Spotify `9.2.4.2644`, `navigation_bar` is `MainLayoutContentContainerView -> yg4` (0 Android child Views). The `Liquid Glass navigation bar` patch automatically activates a virtual slot-mapped bar (4 tabs when Premium is hidden, 5 when shown) and forwards RTL-aware touch taps into `yg4`.
+
 ## License & Credits
 
 - Licensed under [GPL-3.0](LICENSE) with the upstream [NOTICE](NOTICE) retained.
+- Built from the [Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 - Combines [spicetify/morphe-patches](https://github.com/spicetify/morphe-patches) (GPL-3.0) and [southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches) (GPL-3.0).
 - Liquid Glass lens shader and drop physics adapted from [AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) by Kyant (Apache-2.0, see [LICENSES/AndroidLiquidGlass-Apache-2.0.txt](LICENSES/AndroidLiquidGlass-Apache-2.0.txt)).
 - Material 3 Expressive shapes adapted from AndroidX (Apache-2.0, see [LICENSES/AndroidX-Apache-2.0.txt](LICENSES/AndroidX-Apache-2.0.txt)).

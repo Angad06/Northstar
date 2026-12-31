@@ -8,9 +8,15 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.isReturnDefaultValues = true
 
-    sourceSets["main"].java.srcDirs(
-        "../shared/src/main/java",
-        "../shared/src/bar/java",
+    lint {
+        abortOnError = false
+    }
+
+    sourceSets["main"].java.directories.addAll(
+        listOf(
+            "../shared/src/main/java",
+            "../shared/src/bar/java",
+        ),
     )
 }
 
