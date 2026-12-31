@@ -1,7 +1,7 @@
 {
   "created_at": "2026-12-31T10:21:00",
   "description": "## [1.4.0](https://github.com/Angad06/spicetify-glass-patches/releases/tag/v1.4.0) (2026-12-31)\n\nCombined Spotify patch bundle for Morphe integrating:\n\n- **All 8 patches from `spicetify/morphe-patches` (v1.4.0)**: Theme colors (OLED, Material You, Marketplace, custom themes), Spicetify extensions, clean sharing links, Home shortcut pins, WebDAV/Jellyfin local server files, Hide Home and Browse ads, Hide player ad cards, and Hide Premium tab.\n- **New `Liquid Glass navigation bar` patch (from `southstar21dev/southstar21-patches`)**: Floating iOS 26-style Liquid Glass, Material 3 Expressive, or Solid bottom navigation bar with live blur, edge refraction, jelly physics, full Garage editor inside Spicetify settings, automatic syncing to active Spicetify theme colors, and runtime `navigation_bar` tab discovery.\n\nTarget APK: Spotify `9.2.4.2644` (ARM64 build `148916300`).",
-  "download_url": "https://github.com/Angad06/spicetify-glass-patches/releases/download/v1.4.0/patches-1.4.0.mpp",
+  "download_url": "https://raw.githubusercontent.com/Angad06/spicetify-glass-patches/refs/heads/dist/patches-1.4.0.mpp",
   "signature_download_url": "",
   "version": "1.4.0"
 }
