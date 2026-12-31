@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/Angad06/Northstar/compare/v1.6.2...v1.7.0) (2026-12-31)
+
+### ✨ New Features
+
+* add Adaptive playback patch ([c40c477](https://github.com/Angad06/Northstar/commit/c40c4776dd289c24b5c25caf2379559da4613c9f))
+
 ## [1.6.2](https://github.com/Angad06/Northstar/compare/v1.6.1...v1.6.2) (2026-12-31)
 
 ### 🐛 Bug Fixes
