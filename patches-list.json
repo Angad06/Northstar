@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "Clean sharing links",
@@ -292,6 +292,72 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Spicy EX lyrics",
+      "description": "Adds animated word/line-synced lyrics from AMLL TTML DB, LRCLIB, and optional SpicyLyrics.org (with personal client key), featuring an AGSL mesh-gradient background, tap-to-seek, 30-day cache, and a floating Lyrics button. Adapted from amarinne/spicy-ex (AGPL-3.0).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "animatedBackground",
+          "title": "Animated shader background",
+          "description": "Use an AGSL animated mesh-gradient backdrop on Android 13+ (gradient fallback on older Android).",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "showFloatingPill",
+          "title": "Floating Lyrics pill",
+          "description": "Show a quick-open Lyrics button on Spotify's main screen.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableAmllTtml",
+          "title": "Enable AMLL TTML DB",
+          "description": "Fetch word/syllable-synced TTML lyrics by Spotify track ID.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableLrclib",
+          "title": "Enable LRCLIB",
+          "description": "Fetch line-synced LRC and plain fallback lyrics with remaster/remix normalization.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Theme colors",
