@@ -13,7 +13,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 
-import androidx.swiperefreshlayout.widget.CircularProgressDrawable;
+import com.eza.spicyex.ui.CircularProgressDrawable;
 import com.eza.spicyex.settings.AiCredentialStore;
 import com.eza.spicyex.lyrics.ai.AiEndpoint;
 import com.eza.spicyex.lyrics.ai.AiGeminiProvider;

@@ -26,11 +26,11 @@ import android.widget.TextView;
 
 import androidx.annotation.RequiresApi;
 
-import com.google.android.flexbox.AlignItems;
-import com.google.android.flexbox.FlexDirection;
-import com.google.android.flexbox.FlexWrap;
-import com.google.android.flexbox.FlexboxLayout;
-import com.google.android.flexbox.JustifyContent;
+import com.eza.spicyex.ui.flexbox.AlignItems;
+import com.eza.spicyex.ui.flexbox.FlexDirection;
+import com.eza.spicyex.ui.flexbox.FlexWrap;
+import com.eza.spicyex.ui.flexbox.FlexboxLayout;
+import com.eza.spicyex.ui.flexbox.JustifyContent;
 
 import java.util.ArrayList;
 import java.util.Collections;

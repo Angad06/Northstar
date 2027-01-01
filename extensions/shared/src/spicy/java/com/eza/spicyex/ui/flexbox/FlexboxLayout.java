@@ -1,4 +1,4 @@
-package com.google.android.flexbox;
+package com.eza.spicyex.ui.flexbox;
 
 import android.content.Context;
 import android.util.AttributeSet;

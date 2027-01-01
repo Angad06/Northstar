@@ -12,7 +12,7 @@ import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.google.android.flexbox.FlexboxLayout;
+import com.eza.spicyex.ui.flexbox.FlexboxLayout;
 
 /**
  * Word-row container that draws the lyric blur-glow ONCE on its own canvas, across every animated

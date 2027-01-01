@@ -1,4 +1,4 @@
-package com.google.android.flexbox;
+package com.eza.spicyex.ui.flexbox;
 
 public @interface FlexDirection {
     int ROW = 0;

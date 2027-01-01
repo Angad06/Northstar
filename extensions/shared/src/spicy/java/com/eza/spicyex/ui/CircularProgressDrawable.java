@@ -1,4 +1,4 @@
-package androidx.swiperefreshlayout.widget;
+package com.eza.spicyex.ui;
 
 import android.animation.ValueAnimator;
 import android.content.Context;

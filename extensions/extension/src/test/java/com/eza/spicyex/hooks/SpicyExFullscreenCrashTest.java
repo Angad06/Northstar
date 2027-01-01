@@ -16,10 +16,10 @@ import android.widget.ImageButton;
 
 import com.eza.spicyex.R;
 import com.eza.spicyex.xposed.platform.XpRes;
-import com.google.android.flexbox.AlignItems;
-import com.google.android.flexbox.FlexWrap;
-import com.google.android.flexbox.FlexboxLayout;
-import com.google.android.flexbox.JustifyContent;
+import com.eza.spicyex.ui.flexbox.AlignItems;
+import com.eza.spicyex.ui.flexbox.FlexWrap;
+import com.eza.spicyex.ui.flexbox.FlexboxLayout;
+import com.eza.spicyex.ui.flexbox.JustifyContent;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

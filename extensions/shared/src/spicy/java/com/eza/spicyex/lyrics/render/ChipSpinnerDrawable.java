@@ -8,7 +8,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 
-import androidx.swiperefreshlayout.widget.CircularProgressDrawable;
+import com.eza.spicyex.ui.CircularProgressDrawable;
 
 import com.eza.spicyex.ui.ActionIconDrawable;
 

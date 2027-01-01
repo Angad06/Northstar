@@ -1,4 +1,4 @@
-package com.google.android.flexbox;
+package com.eza.spicyex.ui.flexbox;
 
 public @interface FlexWrap {
     int NOWRAP = 0;
