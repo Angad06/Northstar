@@ -5,11 +5,8 @@ import android.content.SharedPreferences;
 import app.southstar21.extension.shared.bar.BarSettings;
 
 /**
- * Unified Liquid Glass material configuration mirroring {@code lullakhau/HexaGun}'s
- * {@code GlassEffectConfig} (see {@code docs/screenshots/glass-3.png}):
- * quality presets ({@code Fastest}, {@code Balanced}, {@code Quality}), iOS 27 face-model toggle,
- * frost cloud toggle, colour/vibrancy, frost radius (dp), film opacity (%), chromatic dispersion,
- * and mini-player corner radius. Every glass surface in Northstar reads from this single recipe.
+ * Single source of truth for Northstar's HexaGun Liquid Glass configuration, mirroring
+ * {@code lullakhau/HexaGun}'s {@code GlassEffectConfig} ({@code docs/screenshots/glass-3.png}).
  */
 public final class HexaGunGlassConfig {
     static final String PREFS_NAME = "southstar21_patches";
@@ -206,7 +203,7 @@ public final class HexaGunGlassConfig {
         putInt(context, KEY_MINI_RADIUS_DP, clamp(value, 14, 32));
     }
 
-    /** Vibrancy factor (1.0..1.6) derived from HexaGun's Colour slider (default 70% -> 1.21). */
+    /** Vibrancy factor (0.90..1.50) derived from HexaGun's Colour slider (default 70% -> 1.32). */
     public static float vibrancy(Context context) {
         return 0.90f + (colourPct(context) / 100f) * 0.60f;
     }

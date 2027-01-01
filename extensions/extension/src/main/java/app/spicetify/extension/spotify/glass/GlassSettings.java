@@ -19,9 +19,7 @@ import app.southstar21.extension.shared.settings.Fluid;
 import app.spicetify.extension.spotify.settings.SpotifyStyle;
 
 /**
- * Settings page for Northstar's floating navigation bar and HexaGun Liquid Glass controls
- * (mirroring {@code lullakhau/HexaGun}'s {@code glass-3.png} layout: quality selector, iOS 27
- * glass, Frost, Colour, Film, Dispersion, and mini-player corner radius).
+ * Clean settings page for Northstar's floating navigation bar and HexaGun Liquid Glass controls.
  */
 public final class GlassSettings {
     private GlassSettings() {}
@@ -44,15 +42,15 @@ public final class GlassSettings {
                     if (refresh != null) refresh.run();
                 });
 
-        TextView everywhereHeader = SpotifyStyle.body(activity, "HexaGun Liquid Glass");
-        everywhereHeader.setPadding(pad, SpotifyStyle.dp(activity, 12), pad, SpotifyStyle.dp(activity, 4));
-        content.addView(everywhereHeader);
+        TextView header = SpotifyStyle.body(activity, "HexaGun Liquid Glass");
+        header.setPadding(pad, SpotifyStyle.dp(activity, 12), pad, SpotifyStyle.dp(activity, 4));
+        content.addView(header);
 
         SpotifyGlassWidgets.wireFluidControls();
         boolean dark = SpotifyBarApp.INSTANCE.dark(activity);
         boolean everywhereOn = HexaGunGlassConfig.everywhere(activity);
         SpotifyStyle.toggleRow(content, "Liquid Glass everywhere",
-                "Apply HexaGun's live backdrop blur, AGSL refraction, optical bevel rims, and glass controls across Spotify.",
+                "Apply GPU-only HexaGun Liquid Glass across the mini-player, buttons, pills, chips, search bar, sliders, and toggles.",
                 everywhereOn,
                 (button, enabled) -> {
                     HexaGunGlassConfig.setEverywhere(activity, enabled);
@@ -63,50 +61,42 @@ public final class GlassSettings {
             content.addView(buildQualityRow(activity, pad, dark, refresh));
 
             SpotifyStyle.toggleRow(content, "iOS 27 glass",
-                    "Use HexaGun's curved top sheen and iOS 27 face-model depth across glass surfaces.",
+                    "Curved top sheen and iOS 27 depth across Liquid Glass surfaces.",
                     HexaGunGlassConfig.ios27(activity),
                     (button, enabled) -> HexaGunGlassConfig.setIos27(activity, enabled));
 
             SpotifyStyle.toggleRow(content, "Frost",
-                    "Enable frosted backdrop blur behind the mini-player bar and floating glass cards.",
+                    "Live frosted backdrop blur behind the mini-player bar (Android 12+).",
                     HexaGunGlassConfig.frost(activity),
                     (button, enabled) -> HexaGunGlassConfig.setFrost(activity, enabled));
 
             SpotifyStyle.toggleRow(content, "Chromatic dispersion",
-                    "Add HexaGun's 7-tap prismatic edge splitting along curved glass corners (Quality mode, Android 13+).",
+                    "Subtle prismatic corner sheen and 7-tap refraction splitting (Quality mode, Android 13+).",
                     HexaGunGlassConfig.dispersion(activity),
                     (button, enabled) -> HexaGunGlassConfig.setDispersion(activity, enabled));
 
             Fluid.Palette palette = new Fluid.Palette(dark);
-
-            addGlassSlider(content, activity, palette, pad, "Colour",
-                    0, 100, HexaGunGlassConfig.colourPct(activity), "%",
-                    val -> HexaGunGlassConfig.setColourPct(activity, val));
-
-            addGlassSlider(content, activity, palette, pad, "Frost",
-                    0, 24, HexaGunGlassConfig.frostDp(activity), " dp",
-                    val -> HexaGunGlassConfig.setFrostDp(activity, val));
-
-            addGlassSlider(content, activity, palette, pad, "Film",
-                    0, 80, HexaGunGlassConfig.filmPct(activity), "%",
-                    val -> HexaGunGlassConfig.setFilmPct(activity, val));
-
-            addGlassSlider(content, activity, palette, pad, "Mini-player corners",
-                    14, 32, HexaGunGlassConfig.miniRadiusDp(activity), " dp",
-                    val -> HexaGunGlassConfig.setMiniRadiusDp(activity, val));
+            addSlider(content, activity, palette, pad, "Colour", 0, 100, HexaGunGlassConfig.colourPct(activity), "%",
+                    v -> HexaGunGlassConfig.setColourPct(activity, v));
+            addSlider(content, activity, palette, pad, "Frost", 0, 24, HexaGunGlassConfig.frostDp(activity), " dp",
+                    v -> HexaGunGlassConfig.setFrostDp(activity, v));
+            addSlider(content, activity, palette, pad, "Film", 0, 80, HexaGunGlassConfig.filmPct(activity), "%",
+                    v -> HexaGunGlassConfig.setFilmPct(activity, v));
+            addSlider(content, activity, palette, pad, "Mini-player corners", 14, 32, HexaGunGlassConfig.miniRadiusDp(activity), " dp",
+                    v -> HexaGunGlassConfig.setMiniRadiusDp(activity, v));
 
             SpotifyStyle.toggleRow(content, "Mini-player bar",
-                    "Float the Now Playing mini-player in a HexaGun Liquid Glass card with cleared album gradients.",
+                    "Float the inner mini-player card in a tight HexaGun Liquid Glass pill.",
                     HexaGunGlassConfig.miniPlayer(activity),
                     (button, enabled) -> HexaGunGlassConfig.setMiniPlayer(activity, enabled));
 
             SpotifyStyle.toggleRow(content, "Buttons, pills & chips",
-                    "Style Back/Menu circles, action pills (+ Add, Video, Edit), Home chips, and Play buttons.",
+                    "Style circles, +/−/✓ icons, pills (+ Add, Video, Edit), Play buttons, chips, and search bars.",
                     HexaGunGlassConfig.buttons(activity),
                     (button, enabled) -> HexaGunGlassConfig.setButtons(activity, enabled));
 
             SpotifyStyle.toggleRow(content, "Sliders & switches",
-                    "Apply HexaGun LiquidSlider and LiquidToggle glass lens thumbs to SeekBars and Switches.",
+                    "Apply HexaGun glass lens thumbs and rounded tracks to SeekBars, Switches, and SwitchCompat toggles.",
                     HexaGunGlassConfig.controls(activity),
                     (button, enabled) -> HexaGunGlassConfig.setControls(activity, enabled));
         }
@@ -138,7 +128,6 @@ public final class GlassSettings {
         cardParams.setMargins(pad, 0, pad, SpotifyStyle.dp(activity, 16));
         content.addView(card, cardParams);
 
-        // Live runtime diagnostics to inspect Spotify's view tree and active HexaGun recipe.
         TextView diagHeader = SpotifyStyle.body(activity, "Diagnostics");
         diagHeader.setPadding(pad, SpotifyStyle.dp(activity, 8), pad, SpotifyStyle.dp(activity, 4));
         content.addView(diagHeader);
@@ -160,10 +149,9 @@ public final class GlassSettings {
         SpotifyStyle.actionRow(content, "Copy diagnostics",
                 "Copy navigation bar, mini-player, and HexaGun glass status to clipboard",
                 view -> {
-                    String text = SpotifyGlassDiagnostics.summary();
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
-                        cm.setPrimaryClip(ClipData.newPlainText("Northstar Glass Diagnostics", text));
+                        cm.setPrimaryClip(ClipData.newPlainText("Northstar Glass Diagnostics", SpotifyGlassDiagnostics.summary()));
                     }
                     Toast.makeText(activity, "Diagnostics copied", Toast.LENGTH_SHORT).show();
                 });
@@ -181,7 +169,6 @@ public final class GlassSettings {
         content.addView(spacer, new LinearLayout.LayoutParams(1, SpotifyStyle.dp(activity, 24)));
     }
 
-    /** Segmented Fastest / Balanced / Quality pill selector matching HexaGun's glass-3.png. */
     private static View buildQualityRow(Activity activity, int pad, boolean dark, Runnable refresh) {
         int current = HexaGunGlassConfig.quality(activity);
         int accent = SpotifyGlassWidgets.resolveAccent();
@@ -211,17 +198,10 @@ public final class GlassSettings {
             int tint = selected ? accent : (dark ? 0xFF2C2C30 : 0xFFE5E5EA);
             HexaGunGlassDrawable bg = new HexaGunGlassDrawable(
                     HexaGunGlassDrawable.Mode.CAPSULE, pill, density, 0f, dark, tint);
-            bg.syncConfig(
-                    dark,
-                    tint,
-                    selected ? 0.78f : HexaGunGlassConfig.filmOpacity(activity),
-                    HexaGunGlassConfig.frostDp(activity),
-                    HexaGunGlassConfig.vibrancy(activity),
-                    HexaGunGlassConfig.ios27(activity),
-                    HexaGunGlassConfig.frost(activity),
-                    HexaGunGlassConfig.dispersion(activity),
-                    current,
-                    0f);
+            bg.syncConfig(dark, tint, selected ? 0.78f : HexaGunGlassConfig.filmOpacity(activity),
+                    HexaGunGlassConfig.frostDp(activity), HexaGunGlassConfig.vibrancy(activity),
+                    HexaGunGlassConfig.ios27(activity), HexaGunGlassConfig.frost(activity),
+                    HexaGunGlassConfig.dispersion(activity), current, 0f);
             pill.setBackground(bg);
             pill.setClickable(true);
             pill.setOnClickListener(v -> {
@@ -229,24 +209,16 @@ public final class GlassSettings {
                 if (refresh != null) refresh.run();
             });
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i > 0) lp.leftMargin = SpotifyStyle.dp(activity, 8);
             row.addView(pill, lp);
         }
         return row;
     }
 
-    private static void addGlassSlider(
-            LinearLayout content,
-            Activity activity,
-            Fluid.Palette palette,
-            int pad,
-            String label,
-            int min,
-            int max,
-            int initial,
-            String unit,
+    private static void addSlider(
+            LinearLayout content, Activity activity, Fluid.Palette palette, int pad,
+            String label, int min, int max, int initial, String unit,
             java.util.function.IntConsumer onChange
     ) {
         Fluid.PillSlider slider = new Fluid.PillSlider(activity, palette, label, min, max, initial);

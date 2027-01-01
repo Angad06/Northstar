@@ -1,11 +1,12 @@
 package app.spicetify.extension.spotify.glass;
 
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -25,16 +26,15 @@ import android.view.ViewParent;
 import java.lang.ref.WeakReference;
 
 /**
- * Single unified Liquid Glass material ported from {@code lullakhau/HexaGun}
- * ({@code GlassEffect.kt}, {@code Shaders.kt}, and {@code LiquidGlassOptics.kt}):
+ * Clean, zero-Bitmap, GPU-rendered HexaGun Liquid Glass drawable (ported from
+ * {@code lullakhau/HexaGun}, GPL-3.0).
  * <ul>
- *   <li>Live {@code RenderNode} backdrop capture (Android 12+) with blur + HexaGun vibrancy curve.</li>
- *   <li>AGSL {@code RoundedRectRefractionWithDispersion} shader (Android 13+) with HexaGun's
- *       exact {@code lensHeight=0.4}, {@code lensAmount=0.6}, and optional 7-tap chromatic
- *       dispersion.</li>
- *   <li>HexaGun's dual symmetric directional specular lobes + subtle iridescent corner bevel rim
- *       rendered from {@link HexaGunOptics} so every button, pill, chip, circle, mini-player,
- *       toggle, and slider shares the exact same Liquid Glass material on Android 7–17.</li>
+ *   <li><b>Zero Bitmap allocations / zero CPU pixel loops</b> — draws crisp dual symmetric
+ *       diagonal specular bevel lobes, iOS 27 curved top sheen, {@code BarHighlightAlpha = 0.30}
+ *       hairline, and optional subtle prismatic corner fringe purely with cached GPU shaders.
+ *       Uses 0 bytes of Bitmap RAM and never causes OOM/ANR even across dozens of controls.</li>
+ *   <li><b>Live backdrop blur + vibrancy</b> (Android 12+) and HexaGun's exact AGSL
+ *       {@code RoundedRectRefractionWithDispersion} shader (Android 13+) on {@link Mode#SURFACE}.</li>
  * </ul>
  */
 public final class HexaGunGlassDrawable extends Drawable {
@@ -44,7 +44,6 @@ public final class HexaGunGlassDrawable extends Drawable {
         RIM_OVERLAY
     }
 
-    // HexaGun's AGSL RoundedRectRefraction (+ optional 7-tap chromatic dispersion) shader from Shaders.kt.
     private static final String REFRACTION_SHADER = ""
             + "uniform shader content;\n"
             + "uniform float2 size;\n"
@@ -113,19 +112,52 @@ public final class HexaGunGlassDrawable extends Drawable {
 
     private final Mode mode;
     private final float density;
-    private float cornerRadiusDp; // <= 0 => full capsule / circle
+    private float cornerRadiusDp;
     private final WeakReference<View> hostRef;
 
     private final Paint filmPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rimBitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint sheenPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint hairPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint specPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint prismPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF drawRect = new RectF();
+    private final RectF insetRect = new RectF();
     private final Path clipPath = new Path();
+    private final Matrix shaderMatrix = new Matrix();
+
+    // Unit-normalized reusable GPU gradients (scaled per draw via Matrix — zero allocations!).
+    private final LinearGradient sheenShader = new LinearGradient(
+            0f, 0f, 0f, 1f,
+            Color.argb(0x30, 255, 255, 255),
+            Color.TRANSPARENT,
+            Shader.TileMode.CLAMP);
+    private final LinearGradient specShader = new LinearGradient(
+            0f, 0f, 1f, 1f,
+            new int[]{
+                    Color.argb(0xE8, 255, 255, 255),
+                    Color.argb(0x28, 255, 255, 255),
+                    Color.TRANSPARENT,
+                    Color.argb(0x18, 255, 255, 255),
+                    Color.argb(0xA8, 255, 255, 255)
+            },
+            new float[]{0f, 0.24f, 0.50f, 0.76f, 1f},
+            Shader.TileMode.CLAMP);
+    private final LinearGradient prismShader = new LinearGradient(
+            0f, 0f, 1f, 1f,
+            new int[]{
+                    Color.argb(0x52, 165, 232, 255),
+                    Color.TRANSPARENT,
+                    Color.TRANSPARENT,
+                    Color.argb(0x48, 255, 196, 238)
+            },
+            new float[]{0f, 0.26f, 0.74f, 1f},
+            Shader.TileMode.CLAMP);
 
     private boolean dark = true;
     private int tintRgb = HexaGunOptics.IDLE_GREY_RGB;
     private float filmOpacity = 0.29f;
     private float frostDp = 4f;
-    private float vibrancy = 1.2f;
+    private float vibrancy = 1.32f;
     private boolean ios27 = true;
     private boolean frost = true;
     private boolean dispersion = false;
@@ -133,13 +165,7 @@ public final class HexaGunGlassDrawable extends Drawable {
     private float alphaScale = 1f;
     private boolean pressed;
 
-    // Cached procedural HexaGun optical bevel rim slab (renders dual specular lobes + prismatic corners).
-    private Bitmap rimBitmap;
-    private int rimW, rimH;
-    private float rimR;
-    private boolean rimDark, rimDispersion, rimIos27, rimPressed;
-
-    // Android 12+ RenderNode live backdrop blur + vibrancy + AGSL refraction.
+    // Android 12+ live backdrop RenderNode (only created for Mode.SURFACE!).
     private RenderNode backdropNode;
     private RenderNode refractNode;
     private RenderNode clipNode;
@@ -158,6 +184,10 @@ public final class HexaGunGlassDrawable extends Drawable {
         this.cornerRadiusDp = cornerRadiusDp;
         this.dark = dark;
         this.tintRgb = tintColor & 0x00FFFFFF;
+
+        this.hairPaint.setStyle(Paint.Style.STROKE);
+        this.specPaint.setStyle(Paint.Style.STROKE);
+        this.prismPaint.setStyle(Paint.Style.STROKE);
     }
 
     public Mode mode() {
@@ -189,12 +219,7 @@ public final class HexaGunGlassDrawable extends Drawable {
         this.dispersion = dispersion;
         this.quality = quality;
         this.cornerRadiusDp = cornerRadiusDp;
-        invalidateRim();
         invalidateSelf();
-    }
-
-    private void invalidateRim() {
-        rimBitmap = null;
     }
 
     private float resolveRadius(RectF rect) {
@@ -220,7 +245,6 @@ public final class HexaGunGlassDrawable extends Drawable {
         }
         if (next != pressed) {
             pressed = next;
-            invalidateRim();
             invalidateSelf();
             return true;
         }
@@ -248,26 +272,24 @@ public final class HexaGunGlassDrawable extends Drawable {
             drawMediumFilm(canvas, drawRect, radius, liveBackdrop);
         }
 
-        drawOpticalRim(canvas, drawRect, radius);
+        drawGpuBevelRim(canvas, drawRect, radius);
     }
 
     private void drawMediumFilm(Canvas canvas, RectF rect, float radius, boolean hasLiveBackdrop) {
-        // HexaGun physical tinted-glass medium (absorption + scattering) before specular highlights.
-        int base = dark ? 0x202226 : 0xF2F3F7;
-        int medium = HexaGunOptics.tintedGlassMedium(base, tintRgb, dark ? 0.55f : 0.35f);
+        int base = dark ? 0x1E2025 : 0xF2F3F7;
+        int medium = HexaGunOptics.tintedGlassMedium(base, tintRgb, dark ? 0.54f : 0.34f);
         float alpha = filmOpacity;
         if (mode == Mode.CAPSULE) {
-            alpha = Math.max(alpha, dark ? 0.34f : 0.42f);
+            alpha = Math.max(alpha, dark ? 0.36f : 0.44f);
         } else if (!hasLiveBackdrop) {
-            alpha = Math.max(alpha, dark ? 0.62f : 0.68f);
+            alpha = Math.max(alpha, dark ? 0.58f : 0.66f);
         }
         if (ios27 && frost) {
-            // Subtle iOS 27 milky frost cloud veil.
-            alpha = Math.min(0.88f, alpha + (dark ? 0.08f : 0.14f));
+            alpha = Math.min(0.86f, alpha + (dark ? 0.06f : 0.12f));
         }
         if (pressed) {
             alpha = Math.min(0.92f, alpha + 0.14f);
-            medium = blendWhite(medium, 0.18f);
+            medium = HexaGunOptics.blendWhite(medium, 0.16f);
         }
         filmPaint.setColor(Color.argb(
                 Math.round(HexaGunOptics.clamp(alpha * alphaScale, 0f, 1f) * 255f),
@@ -275,88 +297,59 @@ public final class HexaGunGlassDrawable extends Drawable {
         canvas.drawRoundRect(rect, radius, radius, filmPaint);
     }
 
-    /** Draws HexaGun's dual specular diagonal lobes + corner iridescent bevel rim. */
-    private void drawOpticalRim(Canvas canvas, RectF rect, float radius) {
-        int bw = Math.max(2, Math.min(180, Math.round(rect.width() * 0.5f)));
-        int bh = Math.max(2, Math.min(90, Math.round(rect.height() * 0.5f)));
-        float scale = bw / Math.max(1f, rect.width());
-        float br = radius * scale;
+    /** Pure GPU-drawn HexaGun bevel rim: top sheen, BarHighlightAlpha hairline, dual specular lobes, subtle prism. */
+    private void drawGpuBevelRim(Canvas canvas, RectF rect, float radius) {
+        float w = rect.width();
+        float h = rect.height();
+        float boost = (pressed ? 1.32f : 1.0f) * (ios27 ? 1.08f : 0.88f) * alphaScale;
 
-        if (rimBitmap == null || rimW != bw || rimH != bh || Math.abs(rimR - br) > 0.5f
-                || rimDark != dark || rimDispersion != dispersion
-                || rimIos27 != ios27 || rimPressed != pressed) {
-            rimW = bw;
-            rimH = bh;
-            rimR = br;
-            rimDark = dark;
-            rimDispersion = dispersion;
-            rimIos27 = ios27;
-            rimPressed = pressed;
-            rimBitmap = renderOpticalRimBitmap(bw, bh, br);
+        // 1. iOS 27 curved top sheen.
+        if (ios27) {
+            float sheenH = Math.max(2f, h * 0.52f);
+            shaderMatrix.setScale(1f, sheenH);
+            shaderMatrix.postTranslate(0f, rect.top);
+            sheenShader.setLocalMatrix(shaderMatrix);
+            sheenPaint.setShader(sheenShader);
+            sheenPaint.setAlpha(Math.round(HexaGunOptics.clamp((mode == Mode.RIM_OVERLAY ? 0.55f : 0.82f) * boost, 0f, 1f) * 255f));
+            canvas.drawRoundRect(rect, radius, radius, sheenPaint);
         }
-        rimBitmapPaint.setAlpha(Math.round(255f * alphaScale));
-        canvas.drawBitmap(rimBitmap, null, rect, rimBitmapPaint);
-    }
 
-    private Bitmap renderOpticalRimBitmap(int w, int h, float radius) {
-        int[] px = new int[w * h];
-        float halfW = w * 0.5f;
-        float halfH = h * 0.5f;
-        float bevel = Math.max(3f, Math.min(radius, 12f));
-        float highlightStrength = (mode == Mode.RIM_OVERLAY ? 1.15f : 1.0f)
-                * (pressed ? 1.38f : 1.0f)
-                * (ios27 ? 1.12f : 0.90f);
+        // 2. Uniform crisp hairline (HexaGun BarHighlightAlpha = 0.30).
+        float hairW = Math.max(1f, 0.75f * density);
+        float hairHalf = hairW * 0.5f;
+        insetRect.set(rect.left + hairHalf, rect.top + hairHalf, rect.right - hairHalf, rect.bottom - hairHalf);
+        float hairR = Math.max(0f, radius - hairHalf);
+        hairPaint.setStrokeWidth(hairW);
+        int hairAlpha = Math.round(HexaGunOptics.clamp(
+                HexaGunOptics.BAR_HIGHLIGHT_ALPHA * (dark ? 0.85f : 1.1f) * boost, 0f, 1f) * 255f);
+        hairPaint.setColor(Color.argb(hairAlpha, 255, 255, 255));
+        canvas.drawRoundRect(insetRect, hairR, hairR, hairPaint);
 
-        for (int y = 0; y < h; y++) {
-            float cy = (y + 0.5f) - halfH;
-            for (int x = 0; x < w; x++) {
-                float cx = (x + 0.5f) - halfW;
-                HexaGunOptics.SdfSample sdf = HexaGunOptics.roundedRectSdf(cx, cy, halfW, halfH, radius);
-                if (sdf.distance > 1.2f) continue;
+        // 3. Dual symmetric diagonal specular lobes (top-left light + bottom-right opposing reflection).
+        float specW = Math.max(1.2f, 1.15f * density);
+        float specHalf = specW * 0.5f;
+        insetRect.set(rect.left + specHalf, rect.top + specHalf, rect.right - specHalf, rect.bottom - specHalf);
+        float specR = Math.max(0f, radius - specHalf);
+        shaderMatrix.setScale(Math.max(1f, w), Math.max(1f, h));
+        shaderMatrix.postTranslate(rect.left, rect.top);
+        specShader.setLocalMatrix(shaderMatrix);
+        specPaint.setShader(specShader);
+        specPaint.setStrokeWidth(specW);
+        specPaint.setAlpha(Math.round(HexaGunOptics.clamp((mode == Mode.RIM_OVERLAY ? 0.82f : 0.74f) * boost, 0f, 1f) * 255f));
+        canvas.drawRoundRect(insetRect, specR, specR, specPaint);
 
-                float cov = HexaGunOptics.edgeCoverage(sdf.distance, 1.4f);
-                if (cov <= 0.002f) continue;
-
-                HexaGunOptics.SpecularSample spec = HexaGunOptics.directionalSpecular(
-                        sdf.nx, sdf.ny, sdf.distance, bevel, cov, -0.58f, -0.81f, 9f);
-                float slope = HexaGunOptics.bevelSlope(sdf.distance, bevel, 2.0f);
-                float boost = HexaGunOptics.cornerRimBoost(sdf.nx, sdf.ny);
-
-                // Base uniform hairline edge from HexaGun's BarHighlightAlpha (0.30).
-                float baseHair = Math.max(0f, 1f - Math.abs(sdf.distance + 0.9f) / 1.4f) * cov
-                        * HexaGunOptics.BAR_HIGHLIGHT_ALPHA * (dark ? 0.95f : 1.2f);
-                // Upper curved sheen for iOS 27 face-model feel.
-                float topSheen = (mode == Mode.RIM_OVERLAY ? 0.14f : 0.18f) * (ios27 ? 1f : 0.5f)
-                        * Math.max(0f, 1f - ((y + 0.5f) / Math.max(1f, h * 0.55f))) * cov * (1f - slope * 0.5f);
-
-                float whiteAlpha = HexaGunOptics.clamp(
-                        (spec.totalWhite() * 0.92f * boost + baseHair + topSheen) * highlightStrength, 0f, 1f);
-
-                float r = 1f, g = 1f, b = 1f;
-                float outA = whiteAlpha;
-
-                // Subtle prismatic bevel tint along curved corners when dispersion or quality is active.
-                if ((dispersion || quality == HexaGunGlassConfig.QUALITY_QUALITY) && slope > 0.08f) {
-                    int prgb = HexaGunOptics.prismaticRimRgb(cx, cy, sdf.nx, sdf.ny, 0f);
-                    float pMix = slope * boost * (dispersion ? 0.55f : 0.18f);
-                    float pr = ((prgb >> 16) & 0xFF) / 255f;
-                    float pg = ((prgb >> 8) & 0xFF) / 255f;
-                    float pb = (prgb & 0xFF) / 255f;
-                    r = r + (pr - r) * pMix;
-                    g = g + (pg - g) * pMix;
-                    b = b + (pb - b) * pMix;
-                    outA = HexaGunOptics.clamp(outA + pMix * 0.24f * cov, 0f, 1f);
-                }
-
-                if (outA <= 0.004f) continue;
-                int ai = Math.round(outA * 255f);
-                int ri = Math.round(HexaGunOptics.clamp(r, 0f, 1f) * 255f);
-                int gi = Math.round(HexaGunOptics.clamp(g, 0f, 1f) * 255f);
-                int bi = Math.round(HexaGunOptics.clamp(b, 0f, 1f) * 255f);
-                px[y * w + x] = (ai << 24) | (ri << 16) | (gi << 8) | bi;
-            }
+        // 4. Optional subtle prismatic corner sheen when dispersion is enabled.
+        if (dispersion) {
+            float prismW = Math.max(1.4f, 1.5f * density);
+            float prismHalf = prismW * 0.5f;
+            insetRect.set(rect.left + prismHalf, rect.top + prismHalf, rect.right - prismHalf, rect.bottom - prismHalf);
+            float prismR = Math.max(0f, radius - prismHalf);
+            prismShader.setLocalMatrix(shaderMatrix);
+            prismPaint.setShader(prismShader);
+            prismPaint.setStrokeWidth(prismW);
+            prismPaint.setAlpha(Math.round(HexaGunOptics.clamp(0.75f * boost, 0f, 1f) * 255f));
+            canvas.drawRoundRect(insetRect, prismR, prismR, prismPaint);
         }
-        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
     }
 
     private boolean tryDrawLiveBackdrop(Canvas canvas, RectF rect, float radius) {
@@ -442,7 +435,6 @@ public final class HexaGunGlassDrawable extends Drawable {
     }
 
     private void ensureEffects(int w, int h, float radius) {
-        // HexaGun blur + non-linear vibrancy saturation boost.
         float blurPx = (frost ? Math.max(frostDp, 0f) : 0f) * density;
         if (Math.abs(blurPx - nodeBlur) > 0.5f || Math.abs(vibrancy - nodeVibrancy) > 0.02f || nodeFrost != frost) {
             nodeBlur = blurPx;
@@ -470,7 +462,6 @@ public final class HexaGunGlassDrawable extends Drawable {
                 float maxDim = Math.min(w, h) * 0.5f;
                 shader.setFloatUniform("size", (float) w, (float) h);
                 shader.setFloatUniform("radius", Math.min(radius, maxDim));
-                // HexaGun defaults: lensHeight = 0.4, lensAmount = 0.6.
                 shader.setFloatUniform("refractionHeight", Math.max(8f, Math.min(maxDim, 0.40f * 48f * density)));
                 shader.setFloatUniform("refractionAmount", Math.max(4f, 0.60f * 26f * density));
                 shader.setFloatUniform("depthEffect", ios27 ? 0.12f : 0.0f);
@@ -480,13 +471,6 @@ public final class HexaGunGlassDrawable extends Drawable {
                 cachedRefract = null;
             }
         }
-    }
-
-    private static int blendWhite(int rgb, float t) {
-        int r = Math.round(((rgb >> 16) & 0xFF) * (1f - t) + 255f * t);
-        int g = Math.round(((rgb >> 8) & 0xFF) * (1f - t) + 255f * t);
-        int b = Math.round((rgb & 0xFF) * (1f - t) + 255f * t);
-        return (r << 16) | (g << 8) | b;
     }
 
     @Override
@@ -508,7 +492,6 @@ public final class HexaGunGlassDrawable extends Drawable {
     @Override
     public void setColorFilter(ColorFilter colorFilter) {
         filmPaint.setColorFilter(colorFilter);
-        rimBitmapPaint.setColorFilter(colorFilter);
         invalidateSelf();
     }
 
