@@ -863,7 +863,7 @@ final class ShareCardCanvasRenderer {
     }
 
     /**
-     * A small "SpicyEx" in the top-right corner, kept clear of everything the designs put at the
+     * A small "Northstar" in the top-right corner, kept clear of everything the designs put at the
      * bottom (title, Spotify Code): in the paper's margin for Polaroid, above the frosted panel for
      * Glass, in the free corner for Minimal and Classic. Sized from the card, not the screen.
      */
@@ -911,7 +911,7 @@ final class ShareCardCanvasRenderer {
                 baseline = 82;
                 break;
         }
-        canvas.drawText("Spicy EX", right, baseline, mark);
+        canvas.drawText("Northstar", right, baseline, mark);
     }
 
     private static void drawFitted(Canvas canvas, Fitted f, TextBox box, float top) {
