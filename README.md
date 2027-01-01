@@ -69,12 +69,12 @@ Brings southstar21's signature floating navigation bar straight to Spotify, deep
 - **Full Garage live editor** — tune the look in real time right inside Spotify, preview changes on the stage, and export/import shareable look codes (`SS21-S...`).
 - **Match Spicetify theme** — automatically tints the floating bar's surface, text, and badges from your active Spicetify theme colors.
 - **Spotify `9.2.4.2644` virtual slot bar** — Spotify's `navigation_bar` uses `MainLayoutContentContainerView -> yg4` with no child Android Views. Northstar automatically activates a slot-mapped virtual bar (**4 tabs** when Premium is hidden, **5 tabs** when shown) and forwards RTL-aware touch taps directly into `yg4`.
-- **Liquid Glass everywhere (mini-player, buttons & pills)** — extends the floating glass look across the entire app:
-  - **Mini-player bar**: 24dp floating rounded glass card with live `RenderNode` backdrop blur (Android 12+), AGSL edge refraction (Android 13+), frosted theme tint, gloss sheen, and specular rim overlay (works over both Views and Compose).
-  - **Circular buttons & action pills**: frosted translucent Liquid Glass capsules with specular rims and press shimmer for Back (`←`), Menu (`⋮`), `+ Add`, `Video`, `Edit`, filter chips, and more.
-  - **Accent Play buttons**: preserves your active theme accent color while adding a jewel-like glossy glass highlight rim.
-  - **Live controls**: toggle **Liquid Glass everywhere**, **Mini-player bar**, **Buttons, pills & chips**, or cycle **Glass intensity** (`Subtle` → `Balanced` → `Vivid`) in **Spicetify → Liquid Glass bar** with instant apply and restore.
-- **Built-in Diagnostics** — live view-tree readout for both the nav bar and Liquid Glass chrome (`Chrome:`) with one-tap **Copy diagnostics** and **Re-scan glass elements**.
+- **Liquid Glass everywhere (southstar21 widgets across Spotify & settings)** — powered directly by southstar21's `GlassyCapsule`, `GlassKnob` lens design, and `Fluid.PillSlider`:
+  - **Mini-player bar**: floating rounded Liquid Glass card with live `RenderNode` backdrop blur (Android 12+), AGSL edge refraction (Android 13+), cleared opaque/gradient album-colored wrappers, cleanly rounded inner album art (no sliced corners!), and configurable blur/radius sliders.
+  - **Buttons, pills & chips**: frosted `GlassyCapsule` styling for Back (`←`), Menu (`⋮`), playlist pills (`+ Add`, `Video`, `Edit`), Home filter chips (`All`, `Music`, `Podcasts`, `Audiobooks`), plus glossy rim overlays on accent & white Play/Pause circles.
+  - **Sliders & switches**: iOS 26 glass lens thumbs (`GlassKnob`-inspired) and frosted tracks on Spotify `SeekBar` scrubbers & `Switch` toggles — and across every Spicetify settings page.
+  - **Live controls**: toggle **Liquid Glass everywhere**, **Mini-player bar**, **Buttons, pills & chips**, and **Sliders & switches**, or dial **Glass intensity**, **Mini-player blur**, and **Mini-player corners** with live southstar21 `Fluid.PillSlider` sliders in **Spicetify → Liquid Glass bar**.
+- **Built-in Diagnostics** — live view-tree readout for the nav bar, mini-player (`Mini tree:`), and Liquid Glass chrome (`Chrome:`) with one-tap **Copy diagnostics** and **Re-scan glass elements**.
 
 ### Patch options (configurable in Morphe Manager)
 

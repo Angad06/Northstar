@@ -326,6 +326,16 @@ public final class SpotifyStyle {
     static void style(Switch toggle) {
         Context context = toggle.getContext();
         toggle.setShowText(false);
+        if (InstalledPatches.liquidGlassNavBar()) {
+            boolean dark = app.spicetify.extension.spotify.glass.SpotifyBarApp.INSTANCE.dark(context);
+            toggle.setSwitchMinWidth(dp(context, 60));
+            toggle.setTrackDrawable(app.spicetify.extension.spotify.glass.SpotifyGlassWidgets
+                    .switchTrack(context, accent(), dark));
+            toggle.setThumbDrawable(app.spicetify.extension.spotify.glass.SpotifyGlassWidgets
+                    .switchThumb(context, dark));
+            toggle.setMinHeight(dp(context, 48));
+            return;
+        }
         toggle.setSwitchMinWidth(dp(context, 52));
         StateListDrawable track = new StateListDrawable();
         track.addState(new int[] {android.R.attr.state_checked}, pill(context, accent(), 0, 0, 52, 32));
@@ -367,9 +377,15 @@ public final class SpotifyStyle {
         button.setStateListAnimator(null);
         button.setTypeface(font(context, Font.BOLD));
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        button.setTextColor(primary ? onColor(accent()) : Color.WHITE);
-        GradientDrawable shape = pill(context, primary ? accent() : Color.TRANSPARENT, primary ? 0 : OUTLINE, primary ? 0 : 1, 0, 48);
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, pill(context, Color.WHITE, 0, 0, 0, 48)));
+        if (InstalledPatches.liquidGlassNavBar()) {
+            boolean dark = app.spicetify.extension.spotify.glass.SpotifyBarApp.INSTANCE.dark(context);
+            app.spicetify.extension.spotify.glass.SpotifyGlassWidgets
+                    .styleButton(button, primary, dark, accent());
+        } else {
+            button.setTextColor(primary ? onColor(accent()) : Color.WHITE);
+            GradientDrawable shape = pill(context, primary ? accent() : Color.TRANSPARENT, primary ? 0 : OUTLINE, primary ? 0 : 1, 0, 48);
+            button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, pill(context, Color.WHITE, 0, 0, 0, 48)));
+        }
         button.setMinHeight(dp(context, 48));
         button.setMinimumHeight(dp(context, 48));
         button.setPadding(dp(context, 32), 0, dp(context, 32), 0);

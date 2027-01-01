@@ -45,10 +45,11 @@ public final class GlassSettings {
         everywhereHeader.setPadding(pad, SpotifyStyle.dp(activity, 12), pad, SpotifyStyle.dp(activity, 4));
         content.addView(everywhereHeader);
 
+        SpotifyGlassWidgets.wireFluidControls();
+        boolean dark = SpotifyBarApp.INSTANCE.dark(activity);
         boolean everywhereOn = SpotifyGlassChrome.everywhereEnabled(activity);
         SpotifyStyle.toggleRow(content, "Liquid Glass everywhere",
-                "Apply frosted glass, specular rims, and live blur to the mini-player bar, circular buttons, "
-                        + "action pills, filter chips, and glossy accent play buttons. Applies immediately.",
+                "Apply southstar21 frosted glass, specular rims, and live blur across Spotify. Applies immediately.",
                 everywhereOn,
                 (button, enabled) -> {
                     SpotifyGlassChrome.setEverywhereEnabled(activity, enabled);
@@ -57,23 +58,34 @@ public final class GlassSettings {
 
         if (everywhereOn) {
             SpotifyStyle.toggleRow(content, "Mini-player bar",
-                    "Float the Now Playing mini-player in a 24dp Liquid Glass card with live backdrop blur and refraction.",
+                    "Float the Now Playing mini-player in a Liquid Glass card with live backdrop blur and refraction.",
                     SpotifyGlassChrome.miniPlayerEnabled(activity),
                     (button, enabled) -> SpotifyGlassChrome.setMiniPlayerEnabled(activity, enabled));
 
             SpotifyStyle.toggleRow(content, "Buttons, pills & chips",
-                    "Style circular Back/Menu buttons, action pills (+ Add, Video, Edit), chips, and accent Play buttons.",
+                    "Style Back/Menu circles, action pills (+ Add, Video, Edit), Home chips (All, Music, Podcasts), and Play buttons.",
                     SpotifyGlassChrome.buttonsEnabled(activity),
                     (button, enabled) -> SpotifyGlassChrome.setButtonsEnabled(activity, enabled));
 
-            int currentIntensity = SpotifyGlassChrome.intensity(activity);
-            SpotifyStyle.actionRow(content, "Glass intensity: " + SpotifyGlassChrome.intensityLabel(currentIntensity),
-                    "Tap to cycle Subtle → Balanced → Vivid",
-                    view -> {
-                        int next = (SpotifyGlassChrome.intensity(activity) + 1) % 3;
-                        SpotifyGlassChrome.setIntensity(activity, next);
-                        if (refresh != null) refresh.run();
-                    });
+            SpotifyStyle.toggleRow(content, "Sliders & switches",
+                    "Apply southstar21 iOS 26 glass lens thumbs and frosted tracks to SeekBars and toggles.",
+                    SpotifyGlassChrome.controlsEnabled(activity),
+                    (button, enabled) -> SpotifyGlassChrome.setControlsEnabled(activity, enabled));
+
+            app.southstar21.extension.shared.settings.Fluid.Palette palette =
+                    new app.southstar21.extension.shared.settings.Fluid.Palette(dark);
+
+            addGlassSlider(content, activity, palette, pad, "Glass intensity",
+                    0, 100, SpotifyGlassChrome.intensityPercent(activity), "%",
+                    val -> SpotifyGlassChrome.setIntensityPercent(activity, val));
+
+            addGlassSlider(content, activity, palette, pad, "Mini-player blur",
+                    0, 32, SpotifyGlassChrome.miniBlurDp(activity), " dp",
+                    val -> SpotifyGlassChrome.setMiniBlurDp(activity, val));
+
+            addGlassSlider(content, activity, palette, pad, "Mini-player corners",
+                    10, 28, SpotifyGlassChrome.miniRadiusDp(activity), " dp",
+                    val -> SpotifyGlassChrome.setMiniRadiusDp(activity, val));
         }
 
         TextView previewHeader = SpotifyStyle.body(activity, "Preview");
@@ -144,5 +156,29 @@ public final class GlassSettings {
         View spacer = new View(content.getContext());
         spacer.setBackgroundColor(Color.TRANSPARENT);
         content.addView(spacer, new LinearLayout.LayoutParams(1, SpotifyStyle.dp(activity, 24)));
+    }
+
+    private static void addGlassSlider(
+            LinearLayout content,
+            Activity activity,
+            app.southstar21.extension.shared.settings.Fluid.Palette palette,
+            int pad,
+            String label,
+            int min,
+            int max,
+            int initial,
+            String unit,
+            java.util.function.IntConsumer onChange
+    ) {
+        app.southstar21.extension.shared.settings.Fluid.PillSlider slider =
+                new app.southstar21.extension.shared.settings.Fluid.PillSlider(activity, palette, label, min, max, initial);
+        slider.setFormat(v -> v + unit);
+        slider.setListener((val, fromUser) -> {
+            if (fromUser) onChange.accept(val);
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(pad, SpotifyStyle.dp(activity, 4), pad, SpotifyStyle.dp(activity, 4));
+        content.addView(slider, lp);
     }
 }

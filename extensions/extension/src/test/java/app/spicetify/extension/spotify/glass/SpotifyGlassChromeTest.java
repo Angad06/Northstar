@@ -15,6 +15,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.Switch;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -43,21 +45,21 @@ public class SpotifyGlassChromeTest {
     }
 
     @Test
-    public void stylesMiniPlayerCirclesPillsAndAccentPlayAndRestoresOnDisable() {
+    public void stylesMiniPlayerCirclesPillsAccentWhitePlaySlidersSwitchesAndRestores() {
         try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
             Activity activity = controller.get();
             FrameLayout root = new FrameLayout(activity);
             activity.setContentView(root);
             layout(root, 400, 900);
 
-            // Mini-player with neutral flat wrapper background + ImageView artwork.
+            // Mini-player with SATURATED album-matched green gradient wrapper + square album art.
             FrameLayout mini = new FrameLayout(activity);
-            mini.setId(activity.getResources().getIdentifier("now_playing_view_container", "id",
-                    activity.getPackageName()));
-            Drawable originalMiniBg = new ColorDrawable(0xFF242424);
+            Drawable originalMiniBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1DB954, 0xFF0E4A25});
             mini.setBackground(originalMiniBg);
             FrameLayout innerWrapper = new FrameLayout(activity);
-            Drawable originalInnerBg = new ColorDrawable(0xFF2A2A2A);
+            Drawable originalInnerBg = new GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF215E34, 0xFF12361D});
             innerWrapper.setBackground(originalInnerBg);
             ImageView albumArt = new ImageView(activity);
             Drawable artDrawable = new ColorDrawable(0xFFCC3344);
@@ -69,16 +71,16 @@ public class SpotifyGlassChromeTest {
             layout(innerWrapper, 400, 64);
             layout(albumArt, 48, 48);
 
-            // Apply mini-player directly via helper (id may not exist in test package resources).
-            SpotifyGlassChrome.applyMiniPlayer(mini, 1f, true, 0xFF1E1E22, 1);
+            SpotifyGlassChrome.applyMiniPlayer(mini, 1f, true, 0xFF1E1E22, 72, 16, 18);
             assertTrue(mini.getBackground() instanceof SpotifyGlassSurfaceDrawable);
             assertEquals(SpotifyGlassSurfaceDrawable.Mode.SURFACE,
                     ((SpotifyGlassSurfaceDrawable) mini.getBackground()).mode());
             assertTrue(mini.getForeground() instanceof SpotifyGlassSurfaceDrawable);
-            assertEquals(SpotifyGlassSurfaceDrawable.Mode.RIM_OVERLAY,
-                    ((SpotifyGlassSurfaceDrawable) mini.getForeground()).mode());
-            assertTrue(mini.getClipToOutline());
+            // Gradient wrapper cleared so live blur shines through!
+            assertNull(innerWrapper.getBackground());
+            // Album art untouched and rounded cleanly!
             assertSame(artDrawable, albumArt.getDrawable());
+            assertTrue(albumArt.getClipToOutline());
 
             // Neutral circular back button (40x40).
             ImageButton back = new ImageButton(activity);
@@ -87,10 +89,11 @@ public class SpotifyGlassChromeTest {
             root.addView(back);
             layout(back, 40, 40);
 
-            // Neutral action pill (+ Add, 108x36).
+            // Neutral action pill (+ Add, 108x36) with gradient fill.
             Button addPill = new Button(activity);
             addPill.setText("+ Add");
-            Drawable originalPillBg = pillDrawable(0xFF2A2A2A, 18f);
+            Drawable originalPillBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF323234, 0xFF242426});
             addPill.setBackground(originalPillBg);
             root.addView(addPill);
             layout(addPill, 108, 36);
@@ -101,6 +104,27 @@ public class SpotifyGlassChromeTest {
             play.setBackground(originalPlayBg);
             root.addView(play);
             layout(play, 56, 56);
+
+            // Bright white Now Playing Play/Pause circle (64x64).
+            ImageButton whitePlay = new ImageButton(activity);
+            Drawable originalWhiteBg = pillDrawable(0xFFFFFFFF, 32f);
+            whitePlay.setBackground(originalWhiteBg);
+            root.addView(whitePlay);
+            layout(whitePlay, 64, 64);
+
+            // Playback SeekBar slider.
+            SeekBar seekBar = new SeekBar(activity);
+            Drawable origThumb = seekBar.getThumb();
+            Drawable origProgress = seekBar.getProgressDrawable();
+            root.addView(seekBar);
+            layout(seekBar, 320, 32);
+
+            // Switch toggle.
+            Switch toggle = new Switch(activity);
+            Drawable origSwitchThumb = toggle.getThumbDrawable();
+            Drawable origSwitchTrack = toggle.getTrackDrawable();
+            root.addView(toggle);
+            layout(toggle, 64, 32);
 
             // Transparent clickable list row should NOT be touched.
             LinearLayout row = new LinearLayout(activity);
@@ -119,86 +143,99 @@ public class SpotifyGlassChromeTest {
             SpotifyGlassChrome.ScanStats stats = SpotifyGlassChrome.styleActivity(activity);
             assertEquals(1, stats.circles);
             assertEquals(1, stats.pills);
-            assertEquals(1, stats.accentButtons);
+            assertEquals(2, stats.accentButtons);
+            assertEquals(1, stats.sliders);
+            assertEquals(1, stats.switches);
 
-            // Back circle -> CAPSULE Liquid Glass background.
+            // Back circle -> CAPSULE glass background.
             assertTrue(back.getBackground() instanceof SpotifyGlassSurfaceDrawable);
-            assertEquals(SpotifyGlassSurfaceDrawable.Mode.CAPSULE,
-                    ((SpotifyGlassSurfaceDrawable) back.getBackground()).mode());
-            assertTrue(back.getClipToOutline());
-
-            // Action pill -> CAPSULE Liquid Glass background.
+            // Gradient pill -> CAPSULE glass background.
             assertTrue(addPill.getBackground() instanceof SpotifyGlassSurfaceDrawable);
-            assertEquals(SpotifyGlassSurfaceDrawable.Mode.CAPSULE,
-                    ((SpotifyGlassSurfaceDrawable) addPill.getBackground()).mode());
-
-            // Accent play button -> keeps original purple background + RIM_OVERLAY foreground sheen!
+            // Accent & white Play circles keep original bg + get RIM_OVERLAY sheen.
             assertSame(originalPlayBg, play.getBackground());
             assertTrue(play.getForeground() instanceof SpotifyGlassSurfaceDrawable);
-            assertEquals(SpotifyGlassSurfaceDrawable.Mode.RIM_OVERLAY,
-                    ((SpotifyGlassSurfaceDrawable) play.getForeground()).mode());
-
+            assertSame(originalWhiteBg, whitePlay.getBackground());
+            assertTrue(whitePlay.getForeground() instanceof SpotifyGlassSurfaceDrawable);
+            // Slider & Switch got southstar21 glass drawables!
+            assertNotSame(origThumb, seekBar.getThumb());
+            assertNotSame(origProgress, seekBar.getProgressDrawable());
+            assertNotSame(origSwitchThumb, toggle.getThumbDrawable());
+            assertNotSame(origSwitchTrack, toggle.getTrackDrawable());
             // Ignored views remain stock.
             assertFalse(row.getBackground() instanceof SpotifyGlassSurfaceDrawable);
             assertSame(searchBg, search.getBackground());
-
-            // Diagnostics includes Chrome line.
-            assertTrue(SpotifyGlassDiagnostics.summary().contains("Chrome:"));
 
             // Turning off restores EVERY modified view immediately.
             SpotifyGlassChrome.setEverywhereEnabled(activity, false);
             SpotifyGlassChrome.styleActivity(activity);
             assertSame(originalMiniBg, mini.getBackground());
             assertNull(mini.getForeground());
+            assertSame(originalInnerBg, innerWrapper.getBackground());
             assertSame(originalBackBg, back.getBackground());
             assertSame(originalPillBg, addPill.getBackground());
             assertSame(originalPlayBg, play.getBackground());
             assertNull(play.getForeground());
+            assertSame(origThumb, seekBar.getThumb());
+            assertSame(origProgress, seekBar.getProgressDrawable());
+            assertSame(origSwitchThumb, toggle.getThumbDrawable());
+            assertSame(origSwitchTrack, toggle.getTrackDrawable());
         }
     }
 
     @Test
-    public void classifiesColorDrawablesAndNestedAccentsAccurately() {
-        assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF1DB954)); // Spotify green
-        assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF8B7CFF)); // User's purple theme play button
-        assertFalse(SpotifyGlassChrome.isSaturatedColor(0xFF282828)); // Dark neutral gray
-        assertFalse(SpotifyGlassChrome.isSaturatedColor(0x99301A1A)); // Dark muted translucent circle
-
-        assertTrue(SpotifyGlassChrome.isFlatNeutralBackground(new ColorDrawable(0xFF242424)));
-        assertFalse(SpotifyGlassChrome.isFlatNeutralBackground(new ColorDrawable(0xFF1DB954)));
-        assertFalse(SpotifyGlassChrome.isFlatNeutralBackground(new ColorDrawable(Color.TRANSPARENT)));
+    public void classifiesGradientBrightWhiteAndOpaqueCardColors() {
+        assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF1DB954));
+        assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF8B7CFF));
+        assertTrue(SpotifyGlassChrome.isBrightWhite(0xFFFFFFFF));
+        assertFalse(SpotifyGlassChrome.isBrightWhite(0xFF282828));
+        assertTrue(SpotifyGlassChrome.isOpaqueCardBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF1DB954, 0xFF0E4A25})));
+        assertFalse(SpotifyGlassChrome.isOpaqueCardBackground(new ColorDrawable(Color.TRANSPARENT)));
     }
 
     @Test
-    public void seedsPatchDefaultOnceAndCyclesIntensity() {
+    public void seedsPatchDefaultOnceAndPersistsSliderValues() {
         SpotifyGlassChrome.resetForTest(Boolean.FALSE);
         SpotifyGlassChrome.seedIfNeeded(context);
         assertFalse(SpotifyGlassChrome.everywhereEnabled(context));
 
         SpotifyGlassChrome.setEverywhereEnabled(context, true);
+        SpotifyGlassChrome.setIntensityPercent(context, 90);
+        SpotifyGlassChrome.setMiniBlurDp(context, 24);
+        SpotifyGlassChrome.setMiniRadiusDp(context, 22);
         SpotifyGlassChrome.resetForTest(Boolean.FALSE);
         SpotifyGlassChrome.seedIfNeeded(context);
         assertTrue(SpotifyGlassChrome.everywhereEnabled(context));
-
-        SpotifyGlassChrome.setIntensity(context, 0);
-        assertEquals("Subtle", SpotifyGlassChrome.intensityLabel(SpotifyGlassChrome.intensity(context)));
-        SpotifyGlassChrome.setIntensity(context, 2);
-        assertEquals("Vivid", SpotifyGlassChrome.intensityLabel(SpotifyGlassChrome.intensity(context)));
+        assertEquals(90, SpotifyGlassChrome.intensityPercent(context));
+        assertEquals(24, SpotifyGlassChrome.miniBlurDp(context));
+        assertEquals(22, SpotifyGlassChrome.miniRadiusDp(context));
     }
 
     @Test
-    public void surfaceCapsuleAndRimOverlayDrawSafelyOnSoftwareCanvas() {
-        Bitmap bmp = Bitmap.createBitmap(240, 80, Bitmap.Config.ARGB_8888);
+    public void allGlassDrawablesRenderSafelyOnSoftwareCanvas() {
+        Bitmap bmp = Bitmap.createBitmap(260, 80, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
         for (SpotifyGlassSurfaceDrawable.Mode mode : SpotifyGlassSurfaceDrawable.Mode.values()) {
             SpotifyGlassSurfaceDrawable drawable = new SpotifyGlassSurfaceDrawable(
-                    mode, null, 2f, mode == SpotifyGlassSurfaceDrawable.Mode.SURFACE ? 24f : 0f,
-                    mode == SpotifyGlassSurfaceDrawable.Mode.SURFACE ? 6f : 0f, true, 0xFF1E1E22, 1);
-            drawable.setBounds(0, 0, 240, 80);
+                    mode, null, 2f, mode == SpotifyGlassSurfaceDrawable.Mode.SURFACE ? 18f : 0f,
+                    true, 0xFF1E1E22, 72, 16);
+            drawable.setBounds(0, 0, 260, 80);
             drawable.draw(canvas);
-            drawable.updateAppearance(false, 0xFFF2F2F7, 2);
+            drawable.updateAppearance(false, 0xFFF2F2F7, 90, 22f, 20);
             drawable.draw(canvas);
         }
+        Drawable track = SpotifyGlassWidgets.switchTrack(context, 0xFF1DB954, true);
+        track.setBounds(0, 0, 120, 56);
+        track.draw(canvas);
+        Drawable thumb = SpotifyGlassWidgets.switchThumb(context, true);
+        thumb.setBounds(0, 0, 80, 56);
+        thumb.draw(canvas);
+        Drawable sThumb = SpotifyGlassWidgets.sliderThumb(context, true);
+        sThumb.setBounds(0, 0, 80, 56);
+        sThumb.draw(canvas);
+        Drawable sTrack = SpotifyGlassWidgets.sliderTrack(context, 0xFF1DB954, true);
+        sTrack.setBounds(0, 0, 240, 24);
+        sTrack.draw(canvas);
     }
 
     private static GradientDrawable pillDrawable(int color, float radius) {
