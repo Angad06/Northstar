@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T07:19:55",
-  "description": "## [1.10.0](https://github.com/Angad06/Northstar/compare/v1.9.0...v1.10.0) (2027-01-01)\n\n### ✨ New Features\n\n* port HexaGun Liquid Glass engine and optics everywhere ([615f40c](https://github.com/Angad06/Northstar/commit/615f40c1485e266a590e9804de2f60aed1f26635))",
-  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.10.0/patches-1.10.0.mpp",
+  "created_at": "2027-01-01T07:33:07",
+  "description": "## [1.10.1](https://github.com/Angad06/Northstar/compare/v1.10.0...v1.10.1) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* style Spotify EncoreButton, PlayButtonView, SwitchCompat, chips, and fix SeekBar ([b7ae353](https://github.com/Angad06/Northstar/commit/b7ae3534fff486ebec4279e62b95c54bffcf54b4))",
+  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.10.1/patches-1.10.1.mpp",
   "signature_download_url": "",
-  "version": "1.10.0"
+  "version": "1.10.1"
 }
