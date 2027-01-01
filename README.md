@@ -69,7 +69,12 @@ Brings southstar21's signature floating navigation bar straight to Spotify, deep
 - **Full Garage live editor** — tune the look in real time right inside Spotify, preview changes on the stage, and export/import shareable look codes (`SS21-S...`).
 - **Match Spicetify theme** — automatically tints the floating bar's surface, text, and badges from your active Spicetify theme colors.
 - **Spotify `9.2.4.2644` virtual slot bar** — Spotify's `navigation_bar` uses `MainLayoutContentContainerView -> yg4` with no child Android Views. Northstar automatically activates a slot-mapped virtual bar (**4 tabs** when Premium is hidden, **5 tabs** when shown) and forwards RTL-aware touch taps directly into `yg4`.
-- **Built-in Diagnostics** — live view-tree readout with one-tap **Copy diagnostics** and **Re-scan navigation bar** inside **Spicetify → Liquid Glass bar**.
+- **Liquid Glass everywhere (mini-player, buttons & pills)** — extends the floating glass look across the entire app:
+  - **Mini-player bar**: 24dp floating rounded glass card with live `RenderNode` backdrop blur (Android 12+), AGSL edge refraction (Android 13+), frosted theme tint, gloss sheen, and specular rim overlay (works over both Views and Compose).
+  - **Circular buttons & action pills**: frosted translucent Liquid Glass capsules with specular rims and press shimmer for Back (`←`), Menu (`⋮`), `+ Add`, `Video`, `Edit`, filter chips, and more.
+  - **Accent Play buttons**: preserves your active theme accent color while adding a jewel-like glossy glass highlight rim.
+  - **Live controls**: toggle **Liquid Glass everywhere**, **Mini-player bar**, **Buttons, pills & chips**, or cycle **Glass intensity** (`Subtle` → `Balanced` → `Vivid`) in **Spicetify → Liquid Glass bar** with instant apply and restore.
+- **Built-in Diagnostics** — live view-tree readout for both the nav bar and Liquid Glass chrome (`Chrome:`) with one-tap **Copy diagnostics** and **Re-scan glass elements**.
 
 ### Patch options (configurable in Morphe Manager)
 
@@ -79,7 +84,8 @@ Brings southstar21's signature floating navigation bar straight to Spotify, deep
 | **Blur radius** | `blurRadius` | `4` | `Clear` (`2`), `Default` (`4`), `Frosted` (`12`) — range `0–40` dp | Blur applied to content behind the Liquid Glass bar |
 | **Refraction strength** | `refractionStrength` | `60` | `Off` (`0`), `Subtle` (`30`), `Default` (`60`), `Strong` (`100`) — range `0–100` | Edge lens bending strength *(Android 13+)* |
 | **southstar21 style** | `southstar21Style` | `true` | `true` / `false` | Thicker glass with wobbling jelly refraction drop |
-| **Match Spicetify theme** | `syncWithSpicetifyTheme` | `true` | `true` / `false` | Tint the bar using your active Spicetify theme |
+| **Match Spicetify theme** | `syncWithSpicetifyTheme` | `true` | `true` / `false` | Tint the bar and glass elements using your active Spicetify theme |
+| **Liquid Glass everywhere** | `glassEverywhere` | `true` | `true` / `false` | Also style the mini-player bar, circular buttons, pills, chips, and accent Play buttons |
 
 ---
 

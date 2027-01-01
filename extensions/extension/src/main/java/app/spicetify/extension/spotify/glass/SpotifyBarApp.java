@@ -148,12 +148,14 @@ public final class SpotifyBarApp extends BarApp {
     public static void setSyncThemeEnabled(boolean enabled) {
         SYNC_THEME.set(enabled);
         BarKit.refresh();
+        SpotifyGlassChrome.onThemeOrSettingChanged();
     }
 
     /** Called by ThemeRuntime / ThemeSettings when the user picks a new Spicetify theme. */
     public static void onThemeChanged() {
         try {
             if (BarKit.application() != null) BarKit.refresh();
+            SpotifyGlassChrome.onThemeOrSettingChanged();
         } catch (Throwable ignored) {
             // Bar kit not initialized yet.
         }

@@ -34,12 +34,47 @@ public final class GlassSettings {
                 (button, enabled) -> SpotifyFloatingBar.setEnabled(enabled));
 
         SpotifyStyle.toggleRow(content, "Match Spicetify theme",
-                "Automatically tint the floating bar's surface, text, and badges from your active Spicetify theme.",
+                "Automatically tint the floating bar and glass elements from your active Spicetify theme.",
                 SpotifyBarApp.syncThemeEnabled(),
                 (button, enabled) -> {
                     SpotifyBarApp.setSyncThemeEnabled(enabled);
                     if (refresh != null) refresh.run();
                 });
+
+        TextView everywhereHeader = SpotifyStyle.body(activity, "Liquid Glass everywhere");
+        everywhereHeader.setPadding(pad, SpotifyStyle.dp(activity, 12), pad, SpotifyStyle.dp(activity, 4));
+        content.addView(everywhereHeader);
+
+        boolean everywhereOn = SpotifyGlassChrome.everywhereEnabled(activity);
+        SpotifyStyle.toggleRow(content, "Liquid Glass everywhere",
+                "Apply frosted glass, specular rims, and live blur to the mini-player bar, circular buttons, "
+                        + "action pills, filter chips, and glossy accent play buttons. Applies immediately.",
+                everywhereOn,
+                (button, enabled) -> {
+                    SpotifyGlassChrome.setEverywhereEnabled(activity, enabled);
+                    if (refresh != null) refresh.run();
+                });
+
+        if (everywhereOn) {
+            SpotifyStyle.toggleRow(content, "Mini-player bar",
+                    "Float the Now Playing mini-player in a 24dp Liquid Glass card with live backdrop blur and refraction.",
+                    SpotifyGlassChrome.miniPlayerEnabled(activity),
+                    (button, enabled) -> SpotifyGlassChrome.setMiniPlayerEnabled(activity, enabled));
+
+            SpotifyStyle.toggleRow(content, "Buttons, pills & chips",
+                    "Style circular Back/Menu buttons, action pills (+ Add, Video, Edit), chips, and accent Play buttons.",
+                    SpotifyGlassChrome.buttonsEnabled(activity),
+                    (button, enabled) -> SpotifyGlassChrome.setButtonsEnabled(activity, enabled));
+
+            int currentIntensity = SpotifyGlassChrome.intensity(activity);
+            SpotifyStyle.actionRow(content, "Glass intensity: " + SpotifyGlassChrome.intensityLabel(currentIntensity),
+                    "Tap to cycle Subtle → Balanced → Vivid",
+                    view -> {
+                        int next = (SpotifyGlassChrome.intensity(activity) + 1) % 3;
+                        SpotifyGlassChrome.setIntensity(activity, next);
+                        if (refresh != null) refresh.run();
+                    });
+        }
 
         TextView previewHeader = SpotifyStyle.body(activity, "Preview");
         previewHeader.setPadding(pad, SpotifyStyle.dp(activity, 16), pad, SpotifyStyle.dp(activity, 8));
@@ -88,7 +123,7 @@ public final class GlassSettings {
         content.addView(diagBox, diagParams);
 
         SpotifyStyle.actionRow(content, "Copy diagnostics",
-                "Copy navigation bar status and view tree to clipboard",
+                "Copy navigation bar, mini-player, and glass chrome status to clipboard",
                 view -> {
                     String text = SpotifyGlassDiagnostics.summary();
                     ClipboardManager cm = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -98,10 +133,11 @@ public final class GlassSettings {
                     Toast.makeText(activity, "Diagnostics copied", Toast.LENGTH_SHORT).show();
                 });
 
-        SpotifyStyle.actionRow(content, "Re-scan navigation bar",
-                "Retry finding Spotify's bottom navigation bar right now",
+        SpotifyStyle.actionRow(content, "Re-scan glass elements",
+                "Retry finding navigation bar, mini-player, buttons, and pills right now",
                 view -> {
                     SpotifyFloatingBar.rescan(activity);
+                    SpotifyGlassChrome.rescan(activity);
                     diagBox.setText(SpotifyGlassDiagnostics.summary());
                 });
 

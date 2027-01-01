@@ -35,6 +35,10 @@ public final class SpotifyGlassDefaults {
         return true;
     }
 
+    public static boolean defaultGlassEverywhere() {
+        return true;
+    }
+
     /** Seeds Morphe Manager patch-option defaults on first launch without clobbering Garage edits. */
     public static void seedIfNeeded(SharedPreferences prefs) {
         if (prefs == null || prefs.getBoolean(SEEDED_KEY, false)) return;

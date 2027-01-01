@@ -17,7 +17,8 @@ val liquidGlassNavBarPatch = bytecodePatch(
     name = "Liquid Glass navigation bar",
     description = "Replaces Spotify's bottom navigation bar with southstar21's floating iOS 26-style Liquid Glass, " +
         "Material 3 Expressive, or Solid bar with live blur, edge refraction, jelly physics, and the full Garage " +
-        "editor inside Spicetify settings. Automatically adapts to your active Spicetify theme colors.",
+        "editor — plus optional Liquid Glass styling everywhere across the mini-player bar, circular header buttons, " +
+        "action pills, filter chips, and glossy accent play buttons. Automatically adapts to your active Spicetify theme.",
     default = true,
 ) {
     compatibleWith(spotifyCompatibility)
@@ -79,6 +80,14 @@ val liquidGlassNavBarPatch = bytecodePatch(
         required = true,
     )
 
+    val glassEverywhere by booleanOption(
+        key = "glassEverywhere",
+        default = true,
+        title = "Liquid Glass everywhere",
+        description = "Also apply Liquid Glass to the mini-player bar, circular header buttons, action pills, chips, and accent play buttons.",
+        required = true,
+    )
+
     execute {
         val styleIndex = when (barStyle) {
             "Solid" -> 0
@@ -89,6 +98,7 @@ val liquidGlassNavBarPatch = bytecodePatch(
         val refraction = refractionStrength ?: 60
         val ss21 = if (southstar21Style == true) 1 else 0
         val syncTheme = if (syncWithSpicetifyTheme == true) 1 else 0
+        val everywhere = if (glassEverywhere == true) 1 else 0
 
         val defaults = mutableClassDefBy(DEFAULTS_CLASS)
         defaults.replaceConstReturn("defaultStyle", styleIndex)
@@ -96,6 +106,7 @@ val liquidGlassNavBarPatch = bytecodePatch(
         defaults.replaceConstReturn("defaultRefractionPercent", refraction)
         defaults.replaceConstReturn("defaultSouthstar21Style", ss21)
         defaults.replaceConstReturn("defaultSyncTheme", syncTheme)
+        defaults.replaceConstReturn("defaultGlassEverywhere", everywhere)
 
         enableSetting("liquidGlassNavBar")
     }

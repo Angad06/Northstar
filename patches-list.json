@@ -159,7 +159,7 @@
     },
     {
       "name": "Liquid Glass navigation bar",
-      "description": "Replaces Spotify's bottom navigation bar with southstar21's floating iOS 26-style Liquid Glass, Material 3 Expressive, or Solid bar with live blur, edge refraction, jelly physics, and the full Garage editor inside Spicetify settings. Automatically adapts to your active Spicetify theme colors.",
+      "description": "Replaces Spotify's bottom navigation bar with southstar21's floating iOS 26-style Liquid Glass, Material 3 Expressive, or Solid bar with live blur, edge refraction, jelly physics, and the full Garage editor — plus optional Liquid Glass styling everywhere across the mini-player bar, circular header buttons, action pills, filter chips, and glossy accent play buttons. Automatically adapts to your active Spicetify theme.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -238,6 +238,15 @@
           "key": "syncWithSpicetifyTheme",
           "title": "Match Spicetify theme",
           "description": "Tint the navigation bar using your active Spicetify theme colors.",
+          "required": true,
+          "type": "boolean (Kotlin reflection is not available)",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "glassEverywhere",
+          "title": "Liquid Glass everywhere",
+          "description": "Also apply Liquid Glass to the mini-player bar, circular header buttons, action pills, chips, and accent play buttons.",
           "required": true,
           "type": "boolean (Kotlin reflection is not available)",
           "default": true,

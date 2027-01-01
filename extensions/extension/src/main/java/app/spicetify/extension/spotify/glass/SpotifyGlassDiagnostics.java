@@ -18,6 +18,7 @@ public final class SpotifyGlassDiagnostics {
     private static volatile String mainContentInfo = "not checked";
     private static volatile String navBarInfo = "not checked";
     private static volatile String tabsInfo = "none";
+    private static volatile String chromeInfo = "not scanned";
     private static volatile String viewTree = "";
     private static volatile String lastError = "";
 
@@ -25,6 +26,10 @@ public final class SpotifyGlassDiagnostics {
 
     static void setState(String value) {
         state = value == null ? "" : value;
+    }
+
+    static void setChromeInfo(String value) {
+        chromeInfo = value == null ? "none" : value;
     }
 
     static void setActivity(String value) {
@@ -78,7 +83,8 @@ public final class SpotifyGlassDiagnostics {
         sb.append("Activity: ").append(activityName).append('\n');
         sb.append("main_content: ").append(mainContentInfo).append('\n');
         sb.append("nav_bar: ").append(navBarInfo).append('\n');
-        sb.append("Tabs: ").append(tabsInfo);
+        sb.append("Tabs: ").append(tabsInfo).append('\n');
+        sb.append("Chrome: ").append(chromeInfo);
         if (!lastError.isEmpty()) {
             sb.append("\nLast error:\n").append(lastError);
         }
