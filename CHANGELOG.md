@@ -1,3 +1,13 @@
+## [1.11.0](https://github.com/Angad06/Northstar/compare/v1.10.2...v1.11.0) (2027-01-01)
+
+### ✨ New Features
+
+* clean GPU-only HexaGun Liquid Glass rewrite ([2e8a63c](https://github.com/Angad06/Northstar/commit/2e8a63c908eb3492b1a37e239c10d12b077b3e16))
+
+### 🐛 Bug Fixes
+
+* remove double bubble on icon-only MaterialButtons and circular controls ([19247ba](https://github.com/Angad06/Northstar/commit/19247baf3dadf96fc6df290f8902ebdeb9815c97))
+
 ## [1.10.2](https://github.com/Angad06/Northstar/compare/v1.10.1...v1.10.2) (2027-01-01)
 
 ### 🐛 Bug Fixes
