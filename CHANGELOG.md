@@ -1,3 +1,9 @@
+## [1.11.1](https://github.com/Angad06/Northstar/compare/v1.11.0...v1.11.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* prevent playback crash and record last crash in diagnostics ([1028593](https://github.com/Angad06/Northstar/commit/1028593759ce93caa8e6c49ce19438d3ec5a63b4))
+
 ## [1.11.0](https://github.com/Angad06/Northstar/compare/v1.10.2...v1.11.0) (2027-01-01)
 
 ### ✨ New Features
