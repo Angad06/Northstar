@@ -1142,7 +1142,7 @@ public final class SpotifyGlassChrome {
             recipe.applyTo(glassFg, 0f);
             SAVED.put(view, new SavedStyle(kind, view, null, glassFg));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                view.setForeground(glassFg);
+                view.setForeground(wrapToSquareIfNeeded(kind, view, glassFg));
             }
             view.setElevation(Math.max(view.getElevation(), 4f * density));
         } else {
@@ -1150,7 +1150,7 @@ public final class SpotifyGlassChrome {
                     HexaGunGlassDrawable.Mode.CAPSULE, view, density, 0f, recipe.dark, recipe.tint);
             recipe.applyTo(glassBg, 0f);
             SAVED.put(view, new SavedStyle(kind, view, glassBg, null));
-            view.setBackground(glassBg);
+            view.setBackground(wrapToSquareIfNeeded(kind, view, glassBg));
             view.setElevation(Math.max(view.getElevation(), 2f * density));
         }
 
@@ -1158,11 +1158,26 @@ public final class SpotifyGlassChrome {
         view.setClipToOutline(true);
     }
 
+    /** Keeps circular buttons true circles even if their touch target box is wider than tall. */
+    private static Drawable wrapToSquareIfNeeded(Kind kind, View view, Drawable drawable) {
+        if (kind != Kind.GLASS_CIRCLE && kind != Kind.ACCENT_CIRCLE) return drawable;
+        int w = view.getWidth();
+        int h = view.getHeight();
+        if (w <= 0 || h <= 0 || Math.abs(w - h) <= 4) return drawable;
+        int side = Math.min(w, h);
+        int dx = (w - side) / 2;
+        int dy = (h - side) / 2;
+        return new InsetDrawable(drawable, dx, dy, w - side - dx, h - side - dy);
+    }
+
     /**
      * Styles Spotify's {@code EncoreButton} / {@code MaterialButton} pills (+ Add, Video, Edit,
      * Follow, etc.) WITHOUT calling {@code setBackground()}, which would break MaterialButtonHelper
-     * insets, ripples, and icon padding. Uses translucent frosted tint + specular hairline stroke
-     * + {@link HexaGunGlassDrawable.Mode#RIM_OVERLAY} foreground!
+     * insets, ripples, and icon padding.
+     * <p>
+     * Icon-only circular buttons (such as {@code EncoreAddToButtonView} {@code +}/{@code ✓} in
+     * track rows) keep a SINGLE circular frosted bubble without an outer wide pill foreground —
+     * eliminating double bubbles when the touch target is wider than the circular icon.
      */
     private static void applyMaterialButton(View view, float density, Recipe recipe) {
         int w = view.getWidth();
@@ -1183,6 +1198,31 @@ public final class SpotifyGlassChrome {
         Integer color = origTint != null ? origTint.getDefaultColor() : extractDrawableColor(view.getBackground());
         boolean keepColor = color != null && (isSaturatedColor(color) || isBrightWhite(color));
 
+        // Icon-only MaterialButtons (e.g. EncoreAddToButtonView +/✓) only need ONE clean bubble;
+        // drawing a foreground RIM_OVERLAY across the wider touch target creates two concentric bubbles!
+        boolean isAddTo = hasClassInHierarchy(view.getClass(),
+                "com.spotify.encoreconsumermobile.elements.addtobutton.EncoreAddToButtonView");
+        CharSequence label = view instanceof Button ? ((Button) view).getText() : null;
+        boolean iconOnly = isAddTo || label == null || label.toString().trim().isEmpty();
+
+        if (iconOnly) {
+            SAVED.put(view, new SavedStyle(Kind.MATERIAL_BUTTON, view, null, null));
+            if (!keepColor) {
+                int baseRgb = HexaGunOptics.tintedGlassMedium(
+                        recipe.dark ? 0x222429 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.50f : 0.30f);
+                int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.34f : 0.42f), 0f, 0.85f) * 255f);
+                invokeSetter(view, "setBackgroundTintList", ColorStateList.class,
+                        ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
+                invokeSetter(view, "setStrokeColor", ColorStateList.class,
+                        ColorStateList.valueOf(Color.argb(Math.round(HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.4f * 255f), 255, 255, 255)));
+                invokeIntSetter(view, "setStrokeWidth", Math.max(1, Math.round(0.9f * density)));
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                view.setForeground(null);
+            }
+            return;
+        }
+
         HexaGunGlassDrawable rim = new HexaGunGlassDrawable(
                 HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, 0f, recipe.dark, recipe.tint);
         recipe.applyTo(rim, 0f);
@@ -1191,12 +1231,11 @@ public final class SpotifyGlassChrome {
         if (!keepColor) {
             int baseRgb = HexaGunOptics.tintedGlassMedium(
                     recipe.dark ? 0x222429 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.50f : 0.30f);
-            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.36f : 0.44f), 0f, 0.85f) * 255f);
+            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.38f : 0.46f), 0f, 0.85f) * 255f);
             invokeSetter(view, "setBackgroundTintList", ColorStateList.class,
                     ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
-            invokeSetter(view, "setStrokeColor", ColorStateList.class,
-                    ColorStateList.valueOf(Color.argb(Math.round(HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.45f * 255f), 255, 255, 255)));
-            invokeIntSetter(view, "setStrokeWidth", Math.max(1, Math.round(1.0f * density)));
+            // Clear native stroke so RIM_OVERLAY is the single crisp specular bevel (no double rim!).
+            invokeIntSetter(view, "setStrokeWidth", 0);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             int insetTop = invokeIntGetter(view, "getInsetTop");
@@ -1209,7 +1248,7 @@ public final class SpotifyGlassChrome {
         view.setElevation(Math.max(view.getElevation(), (keepColor ? 4f : 2f) * density));
     }
 
-    /** Styles {@code com.google.android.material.chip.Chip} via native chip fill/stroke + rim gloss. */
+    /** Styles {@code com.google.android.material.chip.Chip} via translucent chip fill + single rim gloss. */
     private static void applyMaterialChip(View view, float density, Recipe recipe) {
         SavedStyle existing = SAVED.get(view);
         if (existing != null && existing.kind == Kind.MATERIAL_CHIP) {
@@ -1233,12 +1272,11 @@ public final class SpotifyGlassChrome {
         if (!keepColor) {
             int baseRgb = HexaGunOptics.tintedGlassMedium(
                     recipe.dark ? 0x222429 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.50f : 0.30f);
-            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.36f : 0.44f), 0f, 0.85f) * 255f);
+            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.38f : 0.46f), 0f, 0.85f) * 255f);
             invokeSetter(view, "setChipBackgroundColor", ColorStateList.class,
                     ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
-            invokeSetter(view, "setChipStrokeColor", ColorStateList.class,
-                    ColorStateList.valueOf(Color.argb(Math.round(HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.45f * 255f), 255, 255, 255)));
-            invokeFloatSetter(view, "setChipStrokeWidth", Math.max(1f, 1.0f * density));
+            // Clear native chip stroke so RIM_OVERLAY is the single crisp bevel edge.
+            invokeFloatSetter(view, "setChipStrokeWidth", 0f);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             view.setForeground(rim);
