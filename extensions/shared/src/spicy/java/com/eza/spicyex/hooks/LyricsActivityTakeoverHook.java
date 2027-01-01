@@ -1149,6 +1149,10 @@ final class LyricsActivityTakeoverHook {
             } catch (Throwable ignored) {
             }
         }
+        try {
+            nowPlayingInjector.closeCanvasOverlays(activity);
+        } catch (Throwable ignored) {
+        }
     }
 
     enum TakeoverActivation {
