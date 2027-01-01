@@ -12,11 +12,9 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.drawable.ClipDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.view.Gravity;
 import android.widget.Button;
 import app.southstar21.extension.shared.bar.BarMenu;
 import app.southstar21.extension.shared.settings.Fluid;
@@ -28,9 +26,9 @@ import app.spicetify.extension.spotify.theme.ThemeRuntime;
  * {@code GlassProgressBar.kt}, and {@code LiquidButton.kt}) across both Spotify itself and
  * Northstar's Spicetify settings screens.
  * <p>
- * Keeps Android {@code Switch} and {@code SeekBar} widget classes intact (preserving accessibility,
- * drag physics, and existing UI tests) while rendering HexaGun's exact colors, dimensions,
- * refractive meniscus lens thumbs, and {@link HexaGunGlassDrawable} capsule buttons.
+ * Keeps Android {@code Switch}/{@code SwitchCompat} and {@code SeekBar} widget classes intact
+ * while rendering HexaGun's colors, refractive meniscus lens thumbs, level-driven pill-rounded
+ * progress tracks (never flat-chopped by {@code ClipDrawable}), and GPU-safe soft drop shadows.
  */
 public final class SpotifyGlassWidgets {
     private static final int STOCK_ACCENT = 0xFF1DB954;
@@ -66,14 +64,14 @@ public final class SpotifyGlassWidgets {
         StateListDrawable track = new StateListDrawable();
         track.addState(
                 new int[]{android.R.attr.state_checked},
-                new HexaGunTrackDrawable(density, 64f, 28f, accentColor, true, dark));
+                new HexaGunTrackDrawable(density, 64f, 28f, accentColor, true, dark, false));
         track.addState(
                 new int[0],
-                new HexaGunTrackDrawable(density, 64f, 28f, dark ? TRACK_OFF_DARK : TRACK_OFF_LIGHT, false, dark));
+                new HexaGunTrackDrawable(density, 64f, 28f, dark ? TRACK_OFF_DARK : TRACK_OFF_LIGHT, false, dark, false));
         return track;
     }
 
-    /** Creates HexaGun's LiquidToggle pill thumb (40×24dp white at rest → 48×30dp clear lens pressed). */
+    /** Creates HexaGun's LiquidToggle pill thumb (40×24dp white at rest → 44×28dp clear lens pressed). */
     public static Drawable switchThumb(Context context, boolean dark) {
         return switchThumb(context, resolveAccent(), dark);
     }
@@ -83,14 +81,14 @@ public final class SpotifyGlassWidgets {
         StateListDrawable thumb = new StateListDrawable();
         thumb.addState(
                 new int[]{android.R.attr.state_pressed},
-                new HexaGunLensThumbDrawable(density, 48f, 30f, true, dark, accentColor));
+                new HexaGunLensThumbDrawable(density, 44f, 28f, true, dark, accentColor));
         thumb.addState(
                 new int[0],
-                new HexaGunLensThumbDrawable(density, 40f, 24f, false, dark, accentColor));
+                new HexaGunLensThumbDrawable(density, 38f, 22f, false, dark, accentColor));
         return thumb;
     }
 
-    /** Creates HexaGun's GlassProgressBar / LiquidSlider thumb (22dp white rest → 36dp clear lens held). */
+    /** Creates a sleek, non-clipping HexaGun SeekBar thumb (18dp white dot → 26dp clear lens held). */
     public static Drawable sliderThumb(Context context, boolean dark) {
         return sliderThumb(context, resolveAccent(), dark);
     }
@@ -100,23 +98,22 @@ public final class SpotifyGlassWidgets {
         StateListDrawable thumb = new StateListDrawable();
         thumb.addState(
                 new int[]{android.R.attr.state_pressed},
-                new HexaGunLensThumbDrawable(density, 36f, 36f, true, dark, accentColor));
+                new HexaGunLensThumbDrawable(density, 26f, 26f, true, dark, accentColor));
         thumb.addState(
                 new int[0],
-                new HexaGunLensThumbDrawable(density, 22f, 22f, false, dark, accentColor));
+                new HexaGunLensThumbDrawable(density, 18f, 18f, false, dark, accentColor));
         return thumb;
     }
 
-    /** Creates HexaGun's 9dp rounded LiquidSlider capsule track with translucent base and accent fill. */
+    /**
+     * Creates a sleek 5.5dp rounded capsule SeekBar track with level-driven pill progress (never
+     * flat-clipped at the leading edge like {@code ClipDrawable}).
+     */
     public static Drawable sliderTrack(Context context, int accentColor, boolean dark) {
         float density = context.getResources().getDisplayMetrics().density;
-        Drawable bg = new HexaGunTrackDrawable(density, 0f, 9f, dark ? TRACK_OFF_DARK : TRACK_OFF_LIGHT, false, dark);
-        Drawable secondary = new ClipDrawable(
-                new HexaGunTrackDrawable(density, 0f, 9f, withAlpha(accentColor, 0x61), false, dark),
-                Gravity.START, ClipDrawable.HORIZONTAL);
-        Drawable progress = new ClipDrawable(
-                new HexaGunTrackDrawable(density, 0f, 9f, accentColor, true, dark),
-                Gravity.START, ClipDrawable.HORIZONTAL);
+        Drawable bg = new HexaGunTrackDrawable(density, 0f, 5.5f, dark ? TRACK_OFF_DARK : TRACK_OFF_LIGHT, false, dark, false);
+        Drawable secondary = new HexaGunTrackDrawable(density, 0f, 5.5f, withAlpha(accentColor, 0x55), false, dark, true);
+        Drawable progress = new HexaGunTrackDrawable(density, 0f, 5.5f, accentColor, true, dark, true);
         LayerDrawable layers = new LayerDrawable(new Drawable[]{bg, secondary, progress});
         layers.setId(0, android.R.id.background);
         layers.setId(1, android.R.id.secondaryProgress);
@@ -170,41 +167,65 @@ public final class SpotifyGlassWidgets {
         private final int color;
         private final boolean active;
         private final boolean dark;
+        private final boolean useLevel;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
 
-        HexaGunTrackDrawable(float density, float widthDp, float heightDp, int color, boolean active, boolean dark) {
+        HexaGunTrackDrawable(
+                float density, float widthDp, float heightDp, int color,
+                boolean active, boolean dark, boolean useLevel
+        ) {
             this.density = Math.max(0.5f, density);
             this.widthDp = widthDp;
             this.heightDp = heightDp;
             this.color = color;
             this.active = active;
             this.dark = dark;
+            this.useLevel = useLevel;
             this.rim.setStyle(Paint.Style.STROKE);
             this.rim.setStrokeWidth(Math.max(1f, 0.75f * this.density));
+        }
+
+        @Override
+        protected boolean onLevelChange(int level) {
+            if (useLevel) {
+                invalidateSelf();
+                return true;
+            }
+            return false;
         }
 
         @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
             if (b.isEmpty()) return;
-            float h = Math.min(b.height(), Math.max(4f * density, heightDp * density));
+            float h = Math.min(b.height(), Math.max(3f * density, heightDp * density));
             float cy = b.exactCenterY();
-            rect.set(b.left, cy - h * 0.5f, b.right, cy + h * 0.5f);
-            float r = h * 0.5f;
+            float right = b.right;
+            if (useLevel) {
+                float frac = Math.max(0f, Math.min(1f, getLevel() / 10000f));
+                if (frac <= 0.001f) return;
+                right = b.left + Math.max(h, b.width() * frac);
+                if (right > b.right) right = b.right;
+            }
+            rect.set(b.left, cy - h * 0.5f, right, cy + h * 0.5f);
+            float r = Math.min(rect.width(), rect.height()) * 0.5f;
 
             int alpha = active ? Math.max(0xDE, Color.alpha(color)) : Color.alpha(color);
             fill.setColor(Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)));
             canvas.drawRoundRect(rect, r, r, fill);
 
             // Unified hairline edge from HexaGun's GlassSurface.BarHighlightAlpha (0.30).
-            float rimAlpha = (active ? HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.15f
-                    : HexaGunOptics.BAR_HIGHLIGHT_ALPHA * (dark ? 0.65f : 0.85f));
+            float rimAlpha = active
+                    ? HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.15f
+                    : HexaGunOptics.BAR_HIGHLIGHT_ALPHA * (dark ? 0.65f : 0.85f);
             rim.setColor(Color.argb(Math.round(rimAlpha * 255f), 255, 255, 255));
             float half = rim.getStrokeWidth() * 0.5f;
-            rect.inset(half, half);
-            canvas.drawRoundRect(rect, Math.max(0f, r - half), Math.max(0f, r - half), rim);
+            if (rect.width() > rim.getStrokeWidth() * 2f && rect.height() > rim.getStrokeWidth() * 2f) {
+                rect.inset(half, half);
+                canvas.drawRoundRect(rect, Math.max(0f, r - half), Math.max(0f, r - half), rim);
+            }
         }
 
         @Override
@@ -237,9 +258,9 @@ public final class SpotifyGlassWidgets {
 
     /**
      * Exact visual port of HexaGun's {@code LiquidToggle} / {@code LiquidSlider} thumb:
-     * solid crisp white capsule with subtle drop shadow at rest, transforming on press into a
-     * clear refractive glass lens with thick horizontal white side meniscus, top/bottom specular
-     * curve, and accent-tinted internal rim reflection.
+     * solid crisp white capsule/circle with soft GPU-safe shadow at rest, transforming on press
+     * into a clear refractive glass lens with thick horizontal white side meniscus, top/bottom
+     * specular curve, and accent-tinted internal rim reflection.
      */
     private static final class HexaGunLensThumbDrawable extends Drawable {
         private final float density;
@@ -248,6 +269,7 @@ public final class SpotifyGlassWidgets {
         private final boolean lens;
         private final boolean dark;
         private final int accentColor;
+        private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint meniscus = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -266,10 +288,9 @@ public final class SpotifyGlassWidgets {
             this.dark = dark;
             this.accentColor = accentColor;
             this.rim.setStyle(Paint.Style.STROKE);
-            this.rim.setStrokeWidth(Math.max(1f, 1.4f * this.density));
+            this.rim.setStrokeWidth(Math.max(1f, 1.3f * this.density));
             this.accentRim.setStyle(Paint.Style.STROKE);
             this.accentRim.setStrokeWidth(Math.max(1f, 0.9f * this.density));
-            // Horizontal white side meniscus matching LiquidToggle.kt lines 289-295.
             this.meniscusShader = new LinearGradient(0f, 0f, 1f, 0f,
                     new int[]{
                             Color.argb(0xB8, 255, 255, 255), // 0.72
@@ -279,7 +300,6 @@ public final class SpotifyGlassWidgets {
                             Color.argb(0xB8, 255, 255, 255)  // 0.72
                     },
                     new float[]{0f, 0.18f, 0.50f, 0.82f, 1f}, Shader.TileMode.CLAMP);
-            // Vertical specular rim curve matching LiquidToggle.kt lines 300-305.
             this.rimShader = new LinearGradient(0f, 0f, 0f, 1f,
                     new int[]{
                             Color.argb(0x9E, 255, 255, 255), // 0.62
@@ -293,19 +313,22 @@ public final class SpotifyGlassWidgets {
         @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
-            float w = widthDp * density;
-            float h = heightDp * density;
+            float pad = 1.5f * density;
+            float w = b.isEmpty() ? widthDp * density : Math.min(widthDp * density, Math.max(8f * density, b.width() - pad * 2f));
+            float h = b.isEmpty() ? heightDp * density : Math.min(heightDp * density, Math.max(8f * density, b.height() - pad * 2f));
             float cx = b.isEmpty() ? w * 0.5f : b.exactCenterX();
             float cy = b.isEmpty() ? h * 0.5f : b.exactCenterY();
             box.set(cx - w * 0.5f, cy - h * 0.5f, cx + w * 0.5f, cy + h * 0.5f);
             float r = Math.min(w, h) * 0.5f;
 
-            // Body + subtle ambient shadow (Shadow radius=4dp, alpha=0.05..0.20).
-            fill.setColor(lens ? Color.argb(dark ? 0x26 : 0x38, 255, 255, 255) : Color.WHITE);
-            fill.setShadowLayer((lens ? 6f : 4f) * density, 0f, 1f * density,
-                    Color.argb(dark ? 0x55 : 0x22, 0, 0, 0));
+            // Soft GPU-safe drop shadow (avoids Paint.setShadowLayer artifacts on HW SeekBars).
+            inner.set(box.left, box.top + density, box.right, box.bottom + density * 1.4f);
+            shadow.setColor(Color.argb(dark ? 0x38 : 0x1A, 0, 0, 0));
+            canvas.drawRoundRect(inner, r, r, shadow);
+
+            // Body.
+            fill.setColor(lens ? Color.argb(dark ? 0x2C : 0x42, 255, 255, 255) : Color.WHITE);
             canvas.drawRoundRect(box, r, r, fill);
-            fill.clearShadowLayer();
 
             if (!lens) return;
 

@@ -98,8 +98,11 @@ public final class SpotifyGlassChrome {
         GLASS_PILL,
         ACCENT_CIRCLE,
         ACCENT_PILL,
+        MATERIAL_BUTTON,
+        MATERIAL_CHIP,
         GLASS_SLIDER,
         GLASS_SWITCH,
+        GLASS_SWITCH_COMPAT,
         GLASS_CARD
     }
 
@@ -110,6 +113,16 @@ public final class SpotifyGlassChrome {
         final Drawable thumb;
         final Drawable progress;
         final Drawable track;
+        final ColorStateList bgTint;
+        final ColorStateList strokeColor;
+        final int strokeWidth;
+        final float strokeWidthF;
+        final ColorStateList thumbTint;
+        final ColorStateList trackTint;
+        final ColorStateList progressTint;
+        final ColorStateList progressBgTint;
+        final ColorStateList secondaryTint;
+        final boolean splitTrack;
         final ViewOutlineProvider outlineProvider;
         final boolean clipToOutline;
         final float elevation;
@@ -121,9 +134,26 @@ public final class SpotifyGlassChrome {
             this.background = view.getBackground();
             this.foreground = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? view.getForeground() : null;
             this.thumb = view instanceof SeekBar ? ((SeekBar) view).getThumb()
-                    : view instanceof Switch ? ((Switch) view).getThumbDrawable() : null;
+                    : view instanceof Switch ? ((Switch) view).getThumbDrawable()
+                    : kind == Kind.GLASS_SWITCH_COMPAT ? invokeDrawableGetter(view, "getThumbDrawable") : null;
             this.progress = view instanceof SeekBar ? ((SeekBar) view).getProgressDrawable() : null;
-            this.track = view instanceof Switch ? ((Switch) view).getTrackDrawable() : null;
+            this.track = view instanceof Switch ? ((Switch) view).getTrackDrawable()
+                    : kind == Kind.GLASS_SWITCH_COMPAT ? invokeDrawableGetter(view, "getTrackDrawable") : null;
+            this.bgTint = kind == Kind.MATERIAL_BUTTON ? invokeCslGetter(view, "getBackgroundTintList")
+                    : kind == Kind.MATERIAL_CHIP ? invokeCslGetter(view, "getChipBackgroundColor") : null;
+            this.strokeColor = kind == Kind.MATERIAL_BUTTON ? invokeCslGetter(view, "getStrokeColor")
+                    : kind == Kind.MATERIAL_CHIP ? invokeCslGetter(view, "getChipStrokeColor") : null;
+            this.strokeWidth = kind == Kind.MATERIAL_BUTTON ? invokeIntGetter(view, "getStrokeWidth") : 0;
+            this.strokeWidthF = kind == Kind.MATERIAL_CHIP ? invokeFloatGetter(view, "getChipStrokeWidth") : 0f;
+            this.thumbTint = kind == Kind.GLASS_SWITCH_COMPAT ? invokeCslGetter(view, "getThumbTintList")
+                    : view instanceof SeekBar ? ((SeekBar) view).getThumbTintList()
+                    : view instanceof Switch ? ((Switch) view).getThumbTintList() : null;
+            this.trackTint = kind == Kind.GLASS_SWITCH_COMPAT ? invokeCslGetter(view, "getTrackTintList")
+                    : view instanceof Switch ? ((Switch) view).getTrackTintList() : null;
+            this.progressTint = view instanceof SeekBar ? ((SeekBar) view).getProgressTintList() : null;
+            this.progressBgTint = view instanceof SeekBar ? ((SeekBar) view).getProgressBackgroundTintList() : null;
+            this.secondaryTint = view instanceof SeekBar ? ((SeekBar) view).getSecondaryProgressTintList() : null;
+            this.splitTrack = view instanceof SeekBar && ((SeekBar) view).getSplitTrack();
             this.outlineProvider = view.getOutlineProvider();
             this.clipToOutline = view.getClipToOutline();
             this.elevation = view.getElevation();
@@ -137,6 +167,8 @@ public final class SpotifyGlassChrome {
         int circles;
         int pills;
         int accentButtons;
+        int materialButtons;
+        int chips;
         int sliders;
         int switches;
         int composeViews;
@@ -147,6 +179,7 @@ public final class SpotifyGlassChrome {
         String summary() {
             return (recipe.isEmpty() ? "" : recipe + " | ")
                     + "mini=" + miniPlayers + " circles=" + circles + " pills=" + pills
+                    + " matBtn=" + materialButtons + " chips=" + chips
                     + " accent=" + accentButtons + " sliders=" + sliders
                     + " switches=" + switches + " compose=" + composeViews
                     + " miniView=" + miniInfo;
@@ -278,12 +311,46 @@ public final class SpotifyGlassChrome {
                 SeekBar sb = (SeekBar) view;
                 if (saved.thumb != null) sb.setThumb(saved.thumb);
                 if (saved.progress != null) sb.setProgressDrawable(saved.progress);
+                sb.setThumbTintList(saved.thumbTint);
+                sb.setProgressTintList(saved.progressTint);
+                sb.setProgressBackgroundTintList(saved.progressBgTint);
+                sb.setSecondaryProgressTintList(saved.secondaryTint);
+                sb.setSplitTrack(saved.splitTrack);
                 return;
             }
             if (saved.kind == Kind.GLASS_SWITCH && view instanceof Switch) {
                 Switch sw = (Switch) view;
                 if (saved.thumb != null) sw.setThumbDrawable(saved.thumb);
                 if (saved.track != null) sw.setTrackDrawable(saved.track);
+                sw.setThumbTintList(saved.thumbTint);
+                sw.setTrackTintList(saved.trackTint);
+                return;
+            }
+            if (saved.kind == Kind.GLASS_SWITCH_COMPAT) {
+                if (saved.thumb != null) invokeSetter(view, "setThumbDrawable", Drawable.class, saved.thumb);
+                if (saved.track != null) invokeSetter(view, "setTrackDrawable", Drawable.class, saved.track);
+                invokeSetter(view, "setThumbTintList", ColorStateList.class, saved.thumbTint);
+                invokeSetter(view, "setTrackTintList", ColorStateList.class, saved.trackTint);
+                return;
+            }
+            if (saved.kind == Kind.MATERIAL_BUTTON) {
+                invokeSetter(view, "setBackgroundTintList", ColorStateList.class, saved.bgTint);
+                invokeSetter(view, "setStrokeColor", ColorStateList.class, saved.strokeColor);
+                invokeIntSetter(view, "setStrokeWidth", saved.strokeWidth);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    view.setForeground(saved.foreground);
+                }
+                view.setElevation(saved.elevation);
+                return;
+            }
+            if (saved.kind == Kind.MATERIAL_CHIP) {
+                invokeSetter(view, "setChipBackgroundColor", ColorStateList.class, saved.bgTint);
+                invokeSetter(view, "setChipStrokeColor", ColorStateList.class, saved.strokeColor);
+                invokeFloatSetter(view, "setChipStrokeWidth", saved.strokeWidthF);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    view.setForeground(saved.foreground);
+                }
+                view.setElevation(saved.elevation);
                 return;
             }
             view.setBackground(saved.background);
@@ -401,10 +468,11 @@ public final class SpotifyGlassChrome {
             restoreKinds(Kind.MINI_PLAYER, Kind.MINI_WRAPPER, Kind.MINI_ART);
         }
         if (!buttonsOn) {
-            restoreKinds(Kind.GLASS_CIRCLE, Kind.GLASS_PILL, Kind.ACCENT_CIRCLE, Kind.ACCENT_PILL, Kind.GLASS_CARD);
+            restoreKinds(Kind.GLASS_CIRCLE, Kind.GLASS_PILL, Kind.ACCENT_CIRCLE, Kind.ACCENT_PILL,
+                    Kind.MATERIAL_BUTTON, Kind.MATERIAL_CHIP, Kind.GLASS_CARD);
         }
         if (!controlsOn) {
-            restoreKinds(Kind.GLASS_SLIDER, Kind.GLASS_SWITCH);
+            restoreKinds(Kind.GLASS_SLIDER, Kind.GLASS_SWITCH, Kind.GLASS_SWITCH_COMPAT);
         }
 
         if (miniOn) {
@@ -450,7 +518,29 @@ public final class SpotifyGlassChrome {
     }
 
     private static View findMiniPlayerHeuristic(View view, int depth, float density, int screenW, int screenH) {
-        if (view == null || depth > 12 || view.getVisibility() != View.VISIBLE || shouldSkipTree(view)) return null;
+        if (view == null || depth > 18 || view.getVisibility() != View.VISIBLE || shouldSkipTree(view)) return null;
+        String fullName = view.getClass().getName();
+        // Direct match for Spotify 9.2.4.2644's real mini-player carousel / track info views.
+        if (fullName.equals("com.spotify.nowplayingbar.nowplayingbar.view.carousel.TrackInfoView")
+                || fullName.equals("com.spotify.nowplayingmini.uicomponents.trackinfo.TrackInfoView")) {
+            View cur = view;
+            for (int up = 0; up < 5 && cur.getParent() instanceof View; up++) {
+                View p = (View) cur.getParent();
+                if (p.getWidth() >= screenW * 0.72f
+                        && p.getHeight() >= dp(density, 44) && p.getHeight() <= dp(density, 104)) {
+                    cur = p;
+                } else if (cur.getWidth() >= screenW * 0.72f
+                        && cur.getHeight() >= dp(density, 44) && cur.getHeight() <= dp(density, 104)) {
+                    return cur;
+                } else {
+                    cur = p;
+                }
+            }
+            if (cur.getWidth() >= screenW * 0.72f
+                    && cur.getHeight() >= dp(density, 44) && cur.getHeight() <= dp(density, 104)) {
+                return cur;
+            }
+        }
         int w = view.getWidth();
         int h = view.getHeight();
         if (view instanceof ViewGroup && w >= screenW * 0.72f && h >= dp(density, 48) && h <= dp(density, 96)) {
@@ -609,8 +699,9 @@ public final class SpotifyGlassChrome {
 
         if (controlsOn) {
             if (view instanceof SeekBar) {
-                applySlider((SeekBar) view, recipe.dark, recipe.accent);
-                stats.sliders++;
+                if (applySlider((SeekBar) view, density, recipe.dark, recipe.accent)) {
+                    stats.sliders++;
+                }
                 return;
             }
             if (view instanceof Switch) {
@@ -618,9 +709,35 @@ public final class SpotifyGlassChrome {
                 stats.switches++;
                 return;
             }
+            if (isSwitchCompat(view)) {
+                applySwitchCompat(view, recipe.dark, recipe.accent);
+                stats.switches++;
+                return;
+            }
         }
 
         if (buttonsOn) {
+            if (isMaterialChip(view)) {
+                applyMaterialChip(view, density, recipe);
+                stats.chips++;
+                return;
+            }
+            if (isMaterialButton(view)) {
+                applyMaterialButton(view, density, recipe);
+                stats.materialButtons++;
+                return;
+            }
+            if (isPlayButtonView(view)) {
+                applyControl(view, Kind.ACCENT_CIRCLE, density, recipe);
+                stats.accentButtons++;
+                return;
+            }
+            if (isLibraryChipBackground(view)) {
+                Kind chipKind = classifyLibraryChipBg(view);
+                applyControl(view, chipKind, density, recipe);
+                stats.chips++;
+                return;
+            }
             Kind kind = classifyControl(view, density, screenW, screenH);
             if (kind != Kind.NONE) {
                 applyControl(view, kind, density, recipe);
@@ -641,6 +758,46 @@ public final class SpotifyGlassChrome {
         }
     }
 
+    static boolean isSwitchCompat(View view) {
+        return view instanceof CompoundButton
+                && !(view instanceof Switch)
+                && hasClassInHierarchy(view.getClass(), "androidx.appcompat.widget.SwitchCompat");
+    }
+
+    static boolean isMaterialButton(View view) {
+        return view instanceof Button
+                && hasClassInHierarchy(view.getClass(), "com.google.android.material.button.MaterialButton");
+    }
+
+    static boolean isMaterialChip(View view) {
+        return hasClassInHierarchy(view.getClass(), "com.google.android.material.chip.Chip");
+    }
+
+    static boolean isPlayButtonView(View view) {
+        return hasClassInHierarchy(view.getClass(),
+                "com.spotify.encoreconsumermobile.elements.playbutton.PlayButtonView");
+    }
+
+    static boolean isLibraryChipBackground(View view) {
+        return hasClassInHierarchy(view.getClass(),
+                "com.spotify.yourlibrary.uiusecases.filterrow.chips.LibraryChipBackgroundView");
+    }
+
+    private static boolean hasClassInHierarchy(Class<?> cls, String targetName) {
+        for (Class<?> c = cls; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (targetName.equals(c.getName())) return true;
+        }
+        return false;
+    }
+
+    private static Kind classifyLibraryChipBg(View view) {
+        Integer bgColor = extractViewColor(view);
+        if (bgColor != null && (isSaturatedColor(bgColor) || isBrightWhite(bgColor))) {
+            return Kind.ACCENT_PILL;
+        }
+        return Kind.GLASS_PILL;
+    }
+
     static Kind classifyControl(View view, float density, int screenW, int screenH) {
         if (view instanceof EditText || view instanceof SurfaceView || view instanceof TextureView
                 || view instanceof WebView || view instanceof CheckBox || view instanceof RadioButton
@@ -652,28 +809,31 @@ public final class SpotifyGlassChrome {
         if (w <= 0 || h <= 0 || h > dp(density, 78) || w > screenW * 0.78f) return Kind.NONE;
 
         String cls = view.getClass().getSimpleName().toLowerCase();
+        String pkg = view.getClass().getName();
+        boolean isEncoreButton = pkg.startsWith("com.spotify.encoreconsumermobile.")
+                || pkg.startsWith("com.spotify.encoremobile.")
+                || pkg.startsWith("com.spotify.legacyglue.widgetstate.");
         boolean looksLikeChipOrButton = view instanceof Button || view instanceof ImageButton
-                || view instanceof CompoundButton
+                || view instanceof CompoundButton || isEncoreButton
                 || cls.contains("chip") || cls.contains("pill") || cls.contains("button");
         boolean clickable = view.isClickable() || view.hasOnClickListeners() || looksLikeChipOrButton;
         if (!clickable) return Kind.NONE;
 
         Drawable bg = view.getBackground();
-        Integer bgColor = extractDrawableColor(bg);
-        if (bg == null) return Kind.NONE;
+        Integer bgColor = extractViewColor(view);
+        if (bg == null && bgColor == null) return Kind.NONE;
         if (bgColor == null && !looksLikeChipOrButton) return Kind.NONE;
         if (bgColor != null && Color.alpha(bgColor) < 20) return Kind.NONE;
 
         float aspect = (float) w / (float) h;
         boolean isCircle = aspect >= 0.78f && aspect <= 1.28f
-                && h >= dp(density, 28) && h <= dp(density, 72);
+                && h >= dp(density, 28) && h <= dp(density, 76);
         boolean isPill = aspect > 1.28f
-                && h >= dp(density, 24) && h <= dp(density, 56)
-                && w >= dp(density, 40) && w <= dp(density, 300);
+                && h >= dp(density, 24) && h <= dp(density, 58)
+                && w >= dp(density, 40) && w <= dp(density, 320);
         if (!isCircle && !isPill) return Kind.NONE;
 
         boolean accent = bgColor != null && isSaturatedColor(bgColor);
-        // Also detect bright white primary Play/Pause circle (e.g. Now Playing center || button!).
         boolean brightWhite = bgColor != null && isBrightWhite(bgColor);
         if (isCircle) {
             return (accent || brightWhite) ? Kind.ACCENT_CIRCLE : Kind.GLASS_CIRCLE;
@@ -719,18 +879,199 @@ public final class SpotifyGlassChrome {
         view.setClipToOutline(true);
     }
 
-    private static void applySlider(SeekBar slider, boolean dark, int accent) {
-        if (SAVED.containsKey(slider)) return;
+    /**
+     * Styles Spotify's {@code EncoreButton} / {@code MaterialButton} pills (+ Add, Video, Edit,
+     * Follow, etc.) WITHOUT calling {@code setBackground()}, which would break MaterialButtonHelper
+     * insets, ripples, and icon padding. Uses translucent frosted tint + specular hairline stroke
+     * + {@link HexaGunGlassDrawable.Mode#RIM_OVERLAY} foreground!
+     */
+    private static void applyMaterialButton(View view, float density, Recipe recipe) {
+        int w = view.getWidth();
+        int h = view.getHeight();
+        if (w <= 0 || h <= 0 || h > dp(density, 72) || w > dp(density, 340)) return;
+
+        SavedStyle existing = SAVED.get(view);
+        if (existing != null && existing.kind == Kind.MATERIAL_BUTTON) {
+            recipe.applyTo(existing.glassFg, 0f);
+            return;
+        }
+        if (existing != null) {
+            restore(view, existing);
+            SAVED.remove(view);
+        }
+
+        ColorStateList origTint = invokeCslGetter(view, "getBackgroundTintList");
+        Integer color = origTint != null ? origTint.getDefaultColor() : extractDrawableColor(view.getBackground());
+        boolean keepColor = color != null && (isSaturatedColor(color) || isBrightWhite(color));
+
+        HexaGunGlassDrawable rim = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, 0f, recipe.dark, recipe.tint);
+        recipe.applyTo(rim, 0f);
+        SAVED.put(view, new SavedStyle(Kind.MATERIAL_BUTTON, view, null, rim));
+
+        if (!keepColor) {
+            int baseRgb = HexaGunOptics.tintedGlassMedium(
+                    recipe.dark ? 0x222429 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.50f : 0.30f);
+            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.36f : 0.44f), 0f, 0.85f) * 255f);
+            invokeSetter(view, "setBackgroundTintList", ColorStateList.class,
+                    ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
+            invokeSetter(view, "setStrokeColor", ColorStateList.class,
+                    ColorStateList.valueOf(Color.argb(Math.round(HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.45f * 255f), 255, 255, 255)));
+            invokeIntSetter(view, "setStrokeWidth", Math.max(1, Math.round(1.0f * density)));
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            int insetTop = invokeIntGetter(view, "getInsetTop");
+            int insetBottom = invokeIntGetter(view, "getInsetBottom");
+            Drawable fg = (insetTop > 0 || insetBottom > 0)
+                    ? new InsetDrawable(rim, 0, insetTop, 0, insetBottom)
+                    : rim;
+            view.setForeground(fg);
+        }
+        view.setElevation(Math.max(view.getElevation(), (keepColor ? 4f : 2f) * density));
+    }
+
+    /** Styles {@code com.google.android.material.chip.Chip} via native chip fill/stroke + rim gloss. */
+    private static void applyMaterialChip(View view, float density, Recipe recipe) {
+        SavedStyle existing = SAVED.get(view);
+        if (existing != null && existing.kind == Kind.MATERIAL_CHIP) {
+            recipe.applyTo(existing.glassFg, 0f);
+            return;
+        }
+        if (existing != null) {
+            restore(view, existing);
+            SAVED.remove(view);
+        }
+
+        ColorStateList origBg = invokeCslGetter(view, "getChipBackgroundColor");
+        Integer color = origBg != null ? origBg.getDefaultColor() : null;
+        boolean keepColor = color != null && (isSaturatedColor(color) || isBrightWhite(color));
+
+        HexaGunGlassDrawable rim = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, 0f, recipe.dark, recipe.tint);
+        recipe.applyTo(rim, 0f);
+        SAVED.put(view, new SavedStyle(Kind.MATERIAL_CHIP, view, null, rim));
+
+        if (!keepColor) {
+            int baseRgb = HexaGunOptics.tintedGlassMedium(
+                    recipe.dark ? 0x222429 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.50f : 0.30f);
+            int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.36f : 0.44f), 0f, 0.85f) * 255f);
+            invokeSetter(view, "setChipBackgroundColor", ColorStateList.class,
+                    ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
+            invokeSetter(view, "setChipStrokeColor", ColorStateList.class,
+                    ColorStateList.valueOf(Color.argb(Math.round(HexaGunOptics.BAR_HIGHLIGHT_ALPHA * 1.45f * 255f), 255, 255, 255)));
+            invokeFloatSetter(view, "setChipStrokeWidth", Math.max(1f, 1.0f * density));
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            view.setForeground(rim);
+        }
+    }
+
+    /**
+     * Styles interactive {@code SeekBar} scrubbers safely:
+     * skips tiny non-interactive mini-player progress strips, clears XML tint lists so Android
+     * never paints over our HexaGun lens thumb/track, disables {@code splitTrack} so no gap cuts
+     * through the glass lens, and uses level-driven rounded progress fill.
+     */
+    private static boolean applySlider(SeekBar slider, float density, boolean dark, int accent) {
+        if (SAVED.containsKey(slider)) return true;
+        int h = slider.getHeight();
+        if (h > 0 && h < dp(density, 12)) return false;
+        if (!slider.isEnabled() && slider.getThumb() == null) return false;
         SAVED.put(slider, new SavedStyle(Kind.GLASS_SLIDER, slider, null, null));
-        slider.setThumb(SpotifyGlassWidgets.sliderThumb(slider.getContext(), dark));
+        slider.setSplitTrack(false);
+        slider.setThumbTintList(null);
+        slider.setProgressTintList(null);
+        slider.setProgressBackgroundTintList(null);
+        slider.setSecondaryProgressTintList(null);
         slider.setProgressDrawable(SpotifyGlassWidgets.sliderTrack(slider.getContext(), accent, dark));
+        slider.setThumb(SpotifyGlassWidgets.sliderThumb(slider.getContext(), accent, dark));
+        slider.setThumbOffset(0);
+        return true;
     }
 
     private static void applySwitch(Switch toggle, boolean dark, int accent) {
         if (SAVED.containsKey(toggle)) return;
         SAVED.put(toggle, new SavedStyle(Kind.GLASS_SWITCH, toggle, null, null));
+        toggle.setTrackTintList(null);
+        toggle.setThumbTintList(null);
         toggle.setTrackDrawable(SpotifyGlassWidgets.switchTrack(toggle.getContext(), accent, dark));
-        toggle.setThumbDrawable(SpotifyGlassWidgets.switchThumb(toggle.getContext(), dark));
+        toggle.setThumbDrawable(SpotifyGlassWidgets.switchThumb(toggle.getContext(), accent, dark));
+    }
+
+    /** Styles Spotify's {@code androidx.appcompat.widget.SwitchCompat} toggles cleanly via reflection. */
+    private static void applySwitchCompat(View toggle, boolean dark, int accent) {
+        if (SAVED.containsKey(toggle)) return;
+        SAVED.put(toggle, new SavedStyle(Kind.GLASS_SWITCH_COMPAT, toggle, null, null));
+        invokeSetter(toggle, "setTrackTintList", ColorStateList.class, null);
+        invokeSetter(toggle, "setThumbTintList", ColorStateList.class, null);
+        invokeSetter(toggle, "setTrackDrawable", Drawable.class,
+                SpotifyGlassWidgets.switchTrack(toggle.getContext(), accent, dark));
+        invokeSetter(toggle, "setThumbDrawable", Drawable.class,
+                SpotifyGlassWidgets.switchThumb(toggle.getContext(), accent, dark));
+    }
+
+    private static Integer extractViewColor(View view) {
+        if (view == null) return null;
+        ColorStateList tint = view.getBackgroundTintList();
+        if (tint != null) {
+            int c = tint.getDefaultColor();
+            if (Color.alpha(c) >= 20) return c;
+        }
+        return extractDrawableColor(view.getBackground());
+    }
+
+    private static Drawable invokeDrawableGetter(View target, String name) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof Drawable ? (Drawable) res : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static ColorStateList invokeCslGetter(View target, String name) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof ColorStateList ? (ColorStateList) res : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int invokeIntGetter(View target, String name) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof Integer ? (Integer) res : 0;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    private static float invokeFloatGetter(View target, String name) {
+        try {
+            Object res = target.getClass().getMethod(name).invoke(target);
+            return res instanceof Float ? (Float) res : 0f;
+        } catch (Throwable ignored) {
+            return 0f;
+        }
+    }
+
+    private static void invokeSetter(View target, String name, Class<?> paramType, Object value) {
+        try {
+            target.getClass().getMethod(name, paramType).invoke(target, value);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void invokeIntSetter(View target, String name, int value) {
+        try {
+            target.getClass().getMethod(name, int.class).invoke(target, value);
+        } catch (Throwable ignored) {}
+    }
+
+    private static void invokeFloatSetter(View target, String name, float value) {
+        try {
+            target.getClass().getMethod(name, float.class).invoke(target, value);
+        } catch (Throwable ignored) {}
     }
 
     private static boolean shouldSkipTree(View view) {

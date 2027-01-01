@@ -298,6 +298,65 @@ public class SpotifyGlassChromeTest {
         assertTrue(btn.getBackground() instanceof HexaGunGlassDrawable);
     }
 
+    @Test
+    public void seekBarClearsXmlTintsDisablesSplitTrackSkipsTinyBarsAndRestores() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout root = new FrameLayout(activity);
+            activity.setContentView(root);
+            layout(root, 400, 900);
+
+            SeekBar scrubber = new SeekBar(activity);
+            android.content.res.ColorStateList white = android.content.res.ColorStateList.valueOf(Color.WHITE);
+            android.content.res.ColorStateList green = android.content.res.ColorStateList.valueOf(0xFF1DB954);
+            scrubber.setThumbTintList(white);
+            scrubber.setProgressTintList(green);
+            scrubber.setProgressBackgroundTintList(white);
+            scrubber.setSplitTrack(true);
+            Drawable origThumb = scrubber.getThumb();
+            Drawable origProgress = scrubber.getProgressDrawable();
+            root.addView(scrubber);
+            layout(scrubber, 320, 32);
+
+            // Tiny 4dp mini-player progress strip should NOT be touched.
+            SeekBar miniStrip = new SeekBar(activity);
+            Drawable origStripProgress = miniStrip.getProgressDrawable();
+            root.addView(miniStrip);
+            layout(miniStrip, 360, 4);
+
+            SpotifyGlassChrome.ScanStats stats = SpotifyGlassChrome.styleActivity(activity);
+            assertEquals(1, stats.sliders);
+            assertFalse(scrubber.getSplitTrack());
+            assertNull(scrubber.getThumbTintList());
+            assertNull(scrubber.getProgressTintList());
+            assertNull(scrubber.getProgressBackgroundTintList());
+            assertNotSame(origThumb, scrubber.getThumb());
+            assertNotSame(origProgress, scrubber.getProgressDrawable());
+            // Tiny strip stayed stock.
+            assertSame(origStripProgress, miniStrip.getProgressDrawable());
+
+            // Level-driven progress renders cleanly at 0%, 25%, 100%.
+            Bitmap bmp = Bitmap.createBitmap(240, 24, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(bmp);
+            Drawable progressLayer = ((android.graphics.drawable.LayerDrawable) scrubber.getProgressDrawable())
+                    .findDrawableByLayerId(android.R.id.progress);
+            progressLayer.setBounds(0, 0, 240, 24);
+            for (int lvl : new int[]{0, 2500, 10000}) {
+                progressLayer.setLevel(lvl);
+                progressLayer.draw(canvas);
+            }
+
+            // Turning off restores tints, splitTrack, thumb, and progressDrawable.
+            SpotifyGlassChrome.setEverywhereEnabled(activity, false);
+            SpotifyGlassChrome.styleActivity(activity);
+            assertTrue(scrubber.getSplitTrack());
+            assertEquals(white, scrubber.getThumbTintList());
+            assertEquals(green, scrubber.getProgressTintList());
+            assertSame(origThumb, scrubber.getThumb());
+            assertSame(origProgress, scrubber.getProgressDrawable());
+        }
+    }
+
     private static GradientDrawable pillDrawable(int color, float radius) {
         GradientDrawable gd = new GradientDrawable();
         gd.setColor(color);
