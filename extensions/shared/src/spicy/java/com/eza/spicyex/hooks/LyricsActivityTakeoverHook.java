@@ -186,6 +186,13 @@ final class LyricsActivityTakeoverHook {
     void onActivityResumed(Activity activity) {
         if (activity == null) return;
         References.setCurrentActivity(activity);
+        NativeSpicyShellView dialogShell = fullscreenShells.get(activity);
+        if (dialogShell != null) {
+            try {
+                dialogShell.start();
+            } catch (Throwable ignored) {
+            }
+        }
         if (isLyricsFullscreenActivity(activity)) {
             if (activateNativeTakeover(activity) != TakeoverActivation.NONE) {
                 ensureSystemBackCallback(activity);
@@ -212,11 +219,19 @@ final class LyricsActivityTakeoverHook {
         if (activity == null) return;
         cancelExtraLyricsButtonInjection(activity);
         nowPlayingInjector.stop(activity);
+        NativeSpicyShellView dialogShell = fullscreenShells.get(activity);
+        if (dialogShell != null) {
+            try {
+                dialogShell.stop();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     void onActivityDestroyed(Activity activity) {
         if (activity == null) return;
         cancelExtraLyricsButtonInjection(activity);
+        dismissFullscreenDialogNow(activity);
         nowPlayingInjector.destroy(activity);
         if (!isLyricsFullscreenActivity(activity)) return;
         unregisterSystemBackCallback(activity);
@@ -893,9 +908,9 @@ final class LyricsActivityTakeoverHook {
         // House mark (mic + sparkles), same as the footer entry button — not a Lucide glyph.
         NativeIconButtons.setModuleIcon(button, activity, R.drawable.ic_spicy_lyrics_page);
         button.setColorFilter(NativeIconButtons.ICON_TINT);
-        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setBackgroundColor(Color.TRANSPARENT);
-        button.setPadding(dp(9), dp(9), dp(9), dp(9));
+        button.setPadding(dp(8), dp(8), dp(8), dp(8));
         button.setClickable(true);
         button.setFocusable(true);
         button.setOnClickListener(v -> launchNativeLyricsFullscreen(activity));
@@ -939,9 +954,9 @@ final class LyricsActivityTakeoverHook {
         button.setContentDescription("Open Spicy lyrics");
         NativeIconButtons.setModuleIcon(button, activity, R.drawable.ic_spicy_lyrics_page);
         button.setColorFilter(NativeIconButtons.ICON_TINT);
-        button.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        button.setScaleType(ImageView.ScaleType.FIT_CENTER);
         button.setBackgroundColor(Color.TRANSPARENT);
-        button.setPadding(dp(13), dp(13), dp(13), dp(13));
+        button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setClickable(true);
         button.setFocusable(true);
         button.setOnClickListener(v -> launchNativeLyricsFullscreen(activity));
@@ -988,21 +1003,137 @@ final class LyricsActivityTakeoverHook {
         }) != null;
     }
 
+    private final WeakHashMap<Activity, android.app.Dialog> fullscreenDialogs = new WeakHashMap<>();
+    private final WeakHashMap<Activity, NativeSpicyShellView> fullscreenShells = new WeakHashMap<>();
+
     boolean launchNativeLyricsFullscreen(Activity activity) {
         try {
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
-            SESSION_STATE.arm();
-            Intent intent = new Intent();
-            intent.setClassName(activity.getPackageName(), LYRICS_FULLSCREEN_ACTIVITY);
-            intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            activity.startActivity(intent);
-            XpLog.log(NativeSpicyLyricsHook.TAG
-                    + " launched native lyrics fullscreen (takeover armed) from Extra lyrics button");
+            if (activity == null || activity.isFinishing()
+                    || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) return false;
+            if (!isNativeSpicyEnabled(activity)) return false;
+
+            android.app.Dialog existing = fullscreenDialogs.get(activity);
+            if (existing != null && existing.isShowing()) {
+                NativeSpicyShellView existingShell = fullscreenShells.get(activity);
+                if (existingShell != null) existingShell.start();
+                return true;
+            }
+
+            NativeSpicyShellView shell = new NativeSpicyShellView(host, activity);
+            shell.setTag(TAG_NATIVE_SPICY_ROOT);
+            shell.setAlpha(0f);
+            shell.setTranslationY(dp(24));
+
+            android.app.Dialog dialog = new android.app.Dialog(
+                    activity, android.R.style.Theme_Black_NoTitleBar);
+            dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+            android.view.Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+                window.setLayout(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT);
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                        | android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+                window.setStatusBarColor(Color.TRANSPARENT);
+                window.setNavigationBarColor(Color.TRANSPARENT);
+                if (Build.VERSION.SDK_INT >= 28) {
+                    android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+                    attrs.layoutInDisplayCutoutMode =
+                            android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    window.setAttributes(attrs);
+                }
+                if (Build.VERSION.SDK_INT >= 30) {
+                    window.setDecorFitsSystemWindows(false);
+                } else {
+                    window.getDecorView().setSystemUiVisibility(
+                            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                }
+            }
+
+            FrameLayout hostRoot = new FrameLayout(activity);
+            hostRoot.setBackgroundColor(Color.BLACK);
+            hostRoot.addView(shell, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            dialog.setContentView(hostRoot, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+
+            dialog.setOnKeyListener((d, keyCode, event) -> {
+                if (keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                    if (shell.consumeBack()) return true;
+                    dismissFullscreenDialog(activity);
+                    return true;
+                }
+                return keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_DOWN;
+            });
+
+            dialog.setOnDismissListener(d -> {
+                try {
+                    shell.stop();
+                } catch (Throwable ignored) {
+                }
+                if (fullscreenDialogs.get(activity) == d) {
+                    fullscreenDialogs.remove(activity);
+                    fullscreenShells.remove(activity);
+                }
+            });
+
+            fullscreenDialogs.put(activity, dialog);
+            fullscreenShells.put(activity, shell);
+            dialog.show();
+            shell.start();
+            shell.animate().alpha(1f).translationY(0f).setDuration(260).start();
+            XpLog.log(NativeSpicyLyricsHook.TAG + " opened Spicy EX fullscreen lyrics dialog");
             return true;
         } catch (Throwable t) {
-            SESSION_STATE.disarm();
-            XpLog.log(NativeSpicyLyricsHook.TAG + " launch native lyrics fullscreen failed: " + t);
+            XpLog.log(NativeSpicyLyricsHook.TAG + " open fullscreen lyrics dialog failed", t);
+            dismissFullscreenDialogNow(activity);
+            try {
+                android.widget.Toast.makeText(
+                        activity,
+                        "Spicy EX error: " + t.getClass().getSimpleName()
+                                + (t.getMessage() == null ? "" : ": " + t.getMessage()),
+                        android.widget.Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {
+            }
             return false;
+        }
+    }
+
+    boolean dismissFullscreenDialog(Activity activity) {
+        android.app.Dialog dialog = activity == null ? null : fullscreenDialogs.get(activity);
+        if (dialog == null) return false;
+        NativeSpicyShellView shell = fullscreenShells.get(activity);
+        if (shell == null || activity.isFinishing()
+                || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) {
+            dismissFullscreenDialogNow(activity);
+            return true;
+        }
+        shell.animate().alpha(0f).translationY(dp(24)).setDuration(200).withEndAction(() ->
+                dismissFullscreenDialogNow(activity)).start();
+        return true;
+    }
+
+    private void dismissFullscreenDialogNow(Activity activity) {
+        if (activity == null) return;
+        NativeSpicyShellView shell = fullscreenShells.remove(activity);
+        android.app.Dialog dialog = fullscreenDialogs.remove(activity);
+        if (shell != null) {
+            try {
+                shell.stop();
+            } catch (Throwable ignored) {
+            }
+        }
+        if (dialog != null) {
+            try {
+                if (dialog.isShowing()) dialog.dismiss();
+            } catch (Throwable ignored) {
+            }
         }
     }
 

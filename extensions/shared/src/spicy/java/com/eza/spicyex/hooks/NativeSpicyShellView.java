@@ -1761,7 +1761,7 @@ final class NativeSpicyShellView extends FrameLayout {
         this.shellLifecycle = new LyricsShellLifecycle(activity, () -> {
             if (consumeShareSheetBack() || consumeLayoutEditorBack()) return;
             host.markExplicitLyricsExit(activity);
-            activity.finish();
+            if (!host.closeLyricsSurface(activity)) activity.finish();
         });
         preferences = activity.getSharedPreferences(SpotifyPlusConfig.PREFS_NAME, Context.MODE_PRIVATE);
         renderConfig = LyricsRenderConfig.read(activity, config, pipTextBoost());
@@ -1846,7 +1846,7 @@ final class NativeSpicyShellView extends FrameLayout {
                 () -> {
                     if (consumeLayoutEditorBack()) return;
                     host.markExplicitLyricsExit(activity);
-                    activity.finish();
+                    if (!host.closeLyricsSurface(activity)) activity.finish();
                 },
                 () -> cycleTransliterationMode(),
                 this::onTranslationTapped,

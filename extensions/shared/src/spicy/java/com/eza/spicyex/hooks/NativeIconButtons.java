@@ -82,7 +82,7 @@ final class NativeIconButtons {
     static void setModuleIcon(ImageButton button, Context context, int drawableRes) {
         if (button == null) return;
         try {
-            Drawable inline = SpicyVectorIcon.forResId(drawableRes);
+            Drawable inline = SpicyVectorIcon.forResId(drawableRes, context);
             if (inline != null) {
                 button.setImageDrawable(inline);
                 return;

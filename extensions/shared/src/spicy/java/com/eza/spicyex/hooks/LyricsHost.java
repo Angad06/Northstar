@@ -48,6 +48,11 @@ public interface LyricsHost extends PlaybackTransportHost {
     /** Opens the same Spotify fullscreen route used by the lyrics buttons. */
     boolean launchNativeLyricsFullscreen(Activity activity);
 
+    /** Closes the fullscreen lyrics surface without finishing Spotify's main activity when dialog-hosted. */
+    default boolean closeLyricsSurface(Activity activity) {
+        return false;
+    }
+
     /** Opens the optional lyrics picture-in-picture window from its explicit button. */
     boolean openLyricsPip(Activity activity);
 

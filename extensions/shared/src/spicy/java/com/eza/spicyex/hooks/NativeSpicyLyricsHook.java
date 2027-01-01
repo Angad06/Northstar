@@ -129,6 +129,11 @@ public class NativeSpicyLyricsHook extends SpotifyHook implements LyricsHost {
     }
 
     @Override
+    public boolean closeLyricsSurface(Activity activity) {
+        return activityTakeoverHook.dismissFullscreenDialog(activity);
+    }
+
+    @Override
     public void markLyricsKeepAlive(Activity activity) {
         activityTakeoverHook.markLyricsActivityKeepWindow(activity);
     }

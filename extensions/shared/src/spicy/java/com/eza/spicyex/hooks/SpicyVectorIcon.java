@@ -44,13 +44,16 @@ final class SpicyVectorIcon extends Drawable {
     private final List<Path> basePaths;
     private final float viewportW;
     private final float viewportH;
+    private final int intrinsicPx;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path scaled = new Path();
     private final Matrix matrix = new Matrix();
 
-    private SpicyVectorIcon(String[] data, float viewportW, float viewportH) {
+    private SpicyVectorIcon(String[] data, float viewportW, float viewportH, float density) {
         this.viewportW = viewportW;
         this.viewportH = viewportH;
+        float safeDensity = density > 0f ? density : 1f;
+        this.intrinsicPx = Math.max(1, Math.round(24f * safeDensity));
         this.basePaths = new ArrayList<>(data.length);
         for (String d : data) {
             basePaths.add(SvgPathParser.parse(d));
@@ -60,17 +63,30 @@ final class SpicyVectorIcon extends Drawable {
     }
 
     static Drawable forResId(int drawableRes) {
+        return forResId(drawableRes, null);
+    }
+
+    static Drawable forResId(int drawableRes, android.content.Context context) {
+        float density = 1f;
+        try {
+            if (context != null && context.getResources() != null) {
+                density = context.getResources().getDisplayMetrics().density;
+            } else {
+                density = android.content.res.Resources.getSystem().getDisplayMetrics().density;
+            }
+        } catch (Throwable ignored) {
+        }
         if (drawableRes == R.drawable.ic_spicy_lyrics_page) {
-            return new SpicyVectorIcon(PATHS_LYRICS_PAGE, 24f, 24f);
+            return new SpicyVectorIcon(PATHS_LYRICS_PAGE, 24f, 24f, density);
         }
         if (drawableRes == R.drawable.ic_spicy_romanization) {
-            return new SpicyVectorIcon(PATHS_ROMANIZATION, 125.45f, 131.07f);
+            return new SpicyVectorIcon(PATHS_ROMANIZATION, 125.45f, 131.07f, density);
         }
         if (drawableRes == R.drawable.ic_spicy_translation) {
-            return new SpicyVectorIcon(PATHS_TRANSLATION, 24f, 24f);
+            return new SpicyVectorIcon(PATHS_TRANSLATION, 24f, 24f, density);
         }
         if (drawableRes == R.drawable.ic_spicy_ai_sparkle) {
-            return new SpicyVectorIcon(PATHS_SPARKLE, 24f, 24f);
+            return new SpicyVectorIcon(PATHS_SPARKLE, 24f, 24f, density);
         }
         return null;
     }
@@ -111,12 +127,12 @@ final class SpicyVectorIcon extends Drawable {
 
     @Override
     public int getIntrinsicWidth() {
-        return 24;
+        return intrinsicPx;
     }
 
     @Override
     public int getIntrinsicHeight() {
-        return 24;
+        return intrinsicPx;
     }
 
     /** Minimal SVG path parser covering M/m/L/l/H/h/V/v/C/c/A/a/Z/z used by Spicy EX vector drawables. */
