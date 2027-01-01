@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/Angad06/Northstar/compare/v1.7.0...v1.8.0) (2027-01-01)
+
+### ✨ New Features
+
+* add Liquid Glass everywhere for mini-player, buttons, and pills ([43fe4a9](https://github.com/Angad06/Northstar/commit/43fe4a903f48ee51addeccd5b8c4086ca546faec))
+
 ## [1.7.0](https://github.com/Angad06/Northstar/compare/v1.6.2...v1.7.0) (2026-12-31)
 
 ### ✨ New Features
