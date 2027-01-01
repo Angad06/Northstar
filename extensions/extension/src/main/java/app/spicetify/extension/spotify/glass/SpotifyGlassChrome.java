@@ -93,6 +93,8 @@ public final class SpotifyGlassChrome {
         NONE,
         MINI_PLAYER,
         MINI_WRAPPER,
+        MINI_BG_VIEW,
+        MINI_PROGRESS,
         MINI_ART,
         GLASS_CIRCLE,
         GLASS_PILL,
@@ -103,7 +105,8 @@ public final class SpotifyGlassChrome {
         GLASS_SLIDER,
         GLASS_SWITCH,
         GLASS_SWITCH_COMPAT,
-        GLASS_CARD
+        GLASS_CARD,
+        GLASS_INPUT
     }
 
     private static final class SavedStyle {
@@ -114,6 +117,13 @@ public final class SpotifyGlassChrome {
         final Drawable progress;
         final Drawable track;
         final ColorStateList bgTint;
+        final ColorStateList cardBg;
+        final float cardElevation;
+        final float origAlpha;
+        final int padL;
+        final int padT;
+        final int padR;
+        final int padB;
         final ColorStateList strokeColor;
         final int strokeWidth;
         final float strokeWidthF;
@@ -140,7 +150,18 @@ public final class SpotifyGlassChrome {
             this.track = view instanceof Switch ? ((Switch) view).getTrackDrawable()
                     : kind == Kind.GLASS_SWITCH_COMPAT ? invokeDrawableGetter(view, "getTrackDrawable") : null;
             this.bgTint = kind == Kind.MATERIAL_BUTTON ? invokeCslGetter(view, "getBackgroundTintList")
-                    : kind == Kind.MATERIAL_CHIP ? invokeCslGetter(view, "getChipBackgroundColor") : null;
+                    : kind == Kind.MATERIAL_CHIP ? invokeCslGetter(view, "getChipBackgroundColor")
+                    : (kind == Kind.MINI_WRAPPER || kind == Kind.MINI_PLAYER || kind == Kind.MINI_BG_VIEW
+                            || kind == Kind.GLASS_CARD || kind == Kind.GLASS_INPUT)
+                            ? view.getBackgroundTintList() : null;
+            boolean isCard = isCardView(view);
+            this.cardBg = isCard ? invokeCslGetter(view, "getCardBackgroundColor") : null;
+            this.cardElevation = isCard ? invokeFloatGetter(view, "getCardElevation") : 0f;
+            this.origAlpha = view.getAlpha();
+            this.padL = view.getPaddingLeft();
+            this.padT = view.getPaddingTop();
+            this.padR = view.getPaddingRight();
+            this.padB = view.getPaddingBottom();
             this.strokeColor = kind == Kind.MATERIAL_BUTTON ? invokeCslGetter(view, "getStrokeColor")
                     : kind == Kind.MATERIAL_CHIP ? invokeCslGetter(view, "getChipStrokeColor") : null;
             this.strokeWidth = kind == Kind.MATERIAL_BUTTON ? invokeIntGetter(view, "getStrokeWidth") : 0;
@@ -169,6 +190,8 @@ public final class SpotifyGlassChrome {
         int accentButtons;
         int materialButtons;
         int chips;
+        int cards;
+        int inputs;
         int sliders;
         int switches;
         int composeViews;
@@ -180,6 +203,7 @@ public final class SpotifyGlassChrome {
             return (recipe.isEmpty() ? "" : recipe + " | ")
                     + "mini=" + miniPlayers + " circles=" + circles + " pills=" + pills
                     + " matBtn=" + materialButtons + " chips=" + chips
+                    + " cards=" + cards + " inputs=" + inputs
                     + " accent=" + accentButtons + " sliders=" + sliders
                     + " switches=" + switches + " compose=" + composeViews
                     + " miniView=" + miniInfo;
@@ -353,7 +377,33 @@ public final class SpotifyGlassChrome {
                 view.setElevation(saved.elevation);
                 return;
             }
+            if (saved.kind == Kind.MINI_PROGRESS) {
+                view.setPadding(saved.padL, saved.padT, saved.padR, saved.padB);
+                return;
+            }
+            if (saved.kind == Kind.MINI_BG_VIEW) {
+                view.setAlpha(saved.origAlpha);
+                view.setBackground(saved.background);
+                view.setBackgroundTintList(saved.bgTint);
+                return;
+            }
+            if (saved.kind == Kind.MINI_WRAPPER) {
+                view.setBackground(saved.background);
+                view.setBackgroundTintList(saved.bgTint);
+                if (isCardView(view)) {
+                    invokeSetter(view, "setCardBackgroundColor", ColorStateList.class, saved.cardBg);
+                    invokeFloatSetter(view, "setCardElevation", saved.cardElevation);
+                }
+                return;
+            }
             view.setBackground(saved.background);
+            if (saved.kind == Kind.MINI_PLAYER || saved.kind == Kind.GLASS_CARD || saved.kind == Kind.GLASS_INPUT) {
+                view.setBackgroundTintList(saved.bgTint);
+                if (isCardView(view)) {
+                    invokeSetter(view, "setCardBackgroundColor", ColorStateList.class, saved.cardBg);
+                    invokeFloatSetter(view, "setCardElevation", saved.cardElevation);
+                }
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 view.setForeground(saved.foreground);
             }
@@ -465,11 +515,11 @@ public final class SpotifyGlassChrome {
                 : activity.getResources().getDisplayMetrics().heightPixels;
 
         if (!miniOn) {
-            restoreKinds(Kind.MINI_PLAYER, Kind.MINI_WRAPPER, Kind.MINI_ART);
+            restoreKinds(Kind.MINI_PLAYER, Kind.MINI_WRAPPER, Kind.MINI_BG_VIEW, Kind.MINI_PROGRESS, Kind.MINI_ART);
         }
         if (!buttonsOn) {
             restoreKinds(Kind.GLASS_CIRCLE, Kind.GLASS_PILL, Kind.ACCENT_CIRCLE, Kind.ACCENT_PILL,
-                    Kind.MATERIAL_BUTTON, Kind.MATERIAL_CHIP, Kind.GLASS_CARD);
+                    Kind.MATERIAL_BUTTON, Kind.MATERIAL_CHIP, Kind.GLASS_CARD, Kind.GLASS_INPUT);
         }
         if (!controlsOn) {
             restoreKinds(Kind.GLASS_SLIDER, Kind.GLASS_SWITCH, Kind.GLASS_SWITCH_COMPAT);
@@ -478,9 +528,13 @@ public final class SpotifyGlassChrome {
         if (miniOn) {
             View mini = findMiniPlayer(activity, root, density, screenWidth, screenHeight);
             if (mini != null) {
-                applyMiniPlayer(mini, density, recipe);
+                View target = resolveInnerMiniCard(mini, density);
+                if (target != mini) {
+                    clearViewFill(mini);
+                }
+                applyMiniPlayer(target, density, recipe);
                 stats.miniPlayers++;
-                stats.miniInfo = describeView(mini);
+                stats.miniInfo = describeView(target) + (target != mini ? " (in " + describeView(mini) + ")" : "");
                 stats.miniTree = dumpMiniTree(mini, 0);
             }
         }
@@ -565,22 +619,61 @@ public final class SpotifyGlassChrome {
     }
 
     /**
+     * If {@code mini} is a taller transparent outer wrapper around Spotify's shorter actual
+     * mini-player card (e.g. ~68dp wrapper holding a ~56dp card), snap straight onto the inner card
+     * so the curved Liquid Glass pill hugs the card tightly with ZERO overhang top or bottom.
+     */
+    static View resolveInnerMiniCard(View mini, float density) {
+        View cur = mini;
+        int minH = dp(density, 40);
+        for (int depth = 0; depth < 4 && cur instanceof ViewGroup; depth++) {
+            ViewGroup g = (ViewGroup) cur;
+            View best = null;
+            int wideCards = 0;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View c = g.getChildAt(i);
+                if (c == null || c.getVisibility() != View.VISIBLE || !(c instanceof ViewGroup)) continue;
+                int cw = c.getWidth();
+                int ch = c.getHeight();
+                if (cw >= cur.getWidth() * 0.80f && ch >= minH && ch <= cur.getHeight()) {
+                    wideCards++;
+                    if (ch < cur.getHeight() - dp(density, 2) || cw < cur.getWidth() - dp(density, 2)
+                            || hasOpaqueCardLikeFill(c)) {
+                        best = c;
+                    }
+                }
+            }
+            if (wideCards == 1 && best != null && ((ViewGroup) best).getChildCount() >= 2) {
+                cur = best;
+            } else {
+                break;
+            }
+        }
+        return cur;
+    }
+
+    /**
      * Styles the collapsed mini-player cleanly using HexaGun's unified Liquid Glass material:
      * <ul>
-     *   <li>No unpadded horizontal Outline clip (fixes sliced album art &amp; progress bar).</li>
-     *   <li>Clears opaque flat AND saturated gradient album-colored wrapper backgrounds so live
-     *       blurred Liquid Glass shines behind the title, artist, and controls.</li>
+     *   <li>Clears opaque flat, gradient, tinted, {@code CardView}, and wide backdrop fills inside
+     *       the mini-player so live blurred Liquid Glass shines behind title, artist, and icons.</li>
      *   <li>Rounds inner square album art {@code ImageView} cleanly to 10dp.</li>
+     *   <li>Insets thin bottom progress bars horizontally so they never poke past curved corners.</li>
      * </ul>
      */
     static void applyMiniPlayer(View mini, float density, Recipe recipe) {
+        float radiusDp = mini.getHeight() > 0
+                ? Math.min(recipe.miniRadiusDp, (mini.getHeight() / density) * 0.5f)
+                : recipe.miniRadiusDp;
+
         SavedStyle existing = SAVED.get(mini);
         if (existing != null && existing.kind == Kind.MINI_PLAYER) {
-            recipe.applyTo(existing.glassBg, recipe.miniRadiusDp);
-            recipe.applyTo(existing.glassFg, recipe.miniRadiusDp);
-            mini.setOutlineProvider(roundedOutline(recipe.miniRadiusDp * density));
+            recipe.applyTo(existing.glassBg, radiusDp);
+            recipe.applyTo(existing.glassFg, radiusDp);
+            mini.setOutlineProvider(roundedOutline(radiusDp * density));
             clearMiniPlayerCardBackgrounds(mini, mini.getWidth(), mini.getHeight(), 0);
             roundMiniPlayerArtwork(mini, density, 0);
+            insetMiniPlayerProgress(mini, mini.getWidth(), density, radiusDp, 0);
             return;
         }
         if (existing != null) {
@@ -589,49 +682,134 @@ public final class SpotifyGlassChrome {
         }
 
         HexaGunGlassDrawable glassBg = new HexaGunGlassDrawable(
-                HexaGunGlassDrawable.Mode.SURFACE, mini, density, recipe.miniRadiusDp, recipe.dark, recipe.tint);
-        recipe.applyTo(glassBg, recipe.miniRadiusDp);
+                HexaGunGlassDrawable.Mode.SURFACE, mini, density, radiusDp, recipe.dark, recipe.tint);
+        recipe.applyTo(glassBg, radiusDp);
         HexaGunGlassDrawable glassFg = new HexaGunGlassDrawable(
-                HexaGunGlassDrawable.Mode.RIM_OVERLAY, mini, density, recipe.miniRadiusDp, recipe.dark, recipe.tint);
-        recipe.applyTo(glassFg, recipe.miniRadiusDp);
+                HexaGunGlassDrawable.Mode.RIM_OVERLAY, mini, density, radiusDp, recipe.dark, recipe.tint);
+        recipe.applyTo(glassFg, radiusDp);
 
         SAVED.put(mini, new SavedStyle(Kind.MINI_PLAYER, mini, glassBg, glassFg));
 
-        // Clear any opaque flat OR saturated gradient background inside the mini-player shell.
+        if (isCardView(mini)) {
+            invokeSetter(mini, "setCardBackgroundColor", ColorStateList.class, ColorStateList.valueOf(Color.TRANSPARENT));
+            invokeFloatSetter(mini, "setCardElevation", 0f);
+        }
+        mini.setBackgroundTintList(null);
+
+        // Clear any opaque flat, gradient, tinted, CardView, or wide backdrop leaf fill inside mini.
         clearMiniPlayerCardBackgrounds(mini, mini.getWidth(), mini.getHeight(), 0);
         mini.setBackground(glassBg);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             mini.setForeground(glassFg);
         }
-        mini.setOutlineProvider(roundedOutline(recipe.miniRadiusDp * density));
+        mini.setOutlineProvider(roundedOutline(radiusDp * density));
         mini.setClipToOutline(true);
         mini.setElevation(Math.max(mini.getElevation(), 10f * density));
 
         roundMiniPlayerArtwork(mini, density, 0);
+        insetMiniPlayerProgress(mini, mini.getWidth(), density, radiusDp, 0);
     }
 
-    /** Clears opaque card backgrounds (including album-matched green/purple gradients!) on wrappers. */
+    private static void clearViewFill(View view) {
+        if (view == null) return;
+        Drawable bg = view.getBackground();
+        boolean hasBg = bg != null && !(bg instanceof HexaGunGlassDrawable) && !isPureTransparent(bg);
+        boolean hasTint = view.getBackgroundTintList() != null;
+        boolean isCard = isCardView(view);
+        if (!hasBg && !hasTint && !isCard) return;
+        if (!SAVED.containsKey(view)) {
+            SAVED.put(view, new SavedStyle(Kind.MINI_WRAPPER, view, null, null));
+        }
+        if (hasBg) view.setBackground(null);
+        if (hasTint) view.setBackgroundTintList(null);
+        if (isCard) {
+            invokeSetter(view, "setCardBackgroundColor", ColorStateList.class, ColorStateList.valueOf(Color.TRANSPARENT));
+            invokeFloatSetter(view, "setCardElevation", 0f);
+        }
+    }
+
+    /** Clears opaque card backgrounds, CardView fills, gradients, tints, and wide leaf backdrop layers. */
     private static void clearMiniPlayerCardBackgrounds(View root, int miniW, int miniH, int depth) {
-        if (!(root instanceof ViewGroup) || depth > 4) return;
+        if (!(root instanceof ViewGroup) || depth > 8) return;
         ViewGroup group = (ViewGroup) root;
         for (int i = 0; i < group.getChildCount(); i++) {
             View child = group.getChildAt(i);
-            if (child == null || child instanceof ImageView || child instanceof TextView
-                    || child instanceof SeekBar) {
+            if (child == null || child instanceof TextView || child instanceof android.widget.ProgressBar) {
                 continue;
             }
-            boolean isFullCardWrapper = miniW <= 0 || miniH <= 0
-                    || (child.getWidth() >= miniW * 0.78f && child.getHeight() >= miniH * 0.65f);
-            if (isFullCardWrapper && isOpaqueCardBackground(child.getBackground())) {
-                if (!SAVED.containsKey(child)) {
-                    SAVED.put(child, new SavedStyle(Kind.MINI_WRAPPER, child, null, null));
+            int cw = child.getWidth();
+            int ch = child.getHeight();
+            boolean isWideLayer = miniW <= 0 || miniH <= 0
+                    || (cw >= miniW * 0.72f && ch >= miniH * 0.45f);
+            if (!isWideLayer) continue;
+
+            // Wide decorative backdrop leaf (plain View or ultra-wide banner ImageView, NOT square art).
+            boolean isLeafBackdrop = (!(child instanceof ViewGroup) && !(child instanceof ImageView))
+                    || (child instanceof ImageView && cw > 0 && ch > 0 && cw >= ch * 3f);
+            if (isLeafBackdrop) {
+                if (child.getAlpha() > 0f || child.getBackground() != null || child.getBackgroundTintList() != null) {
+                    if (!SAVED.containsKey(child)) {
+                        SAVED.put(child, new SavedStyle(Kind.MINI_BG_VIEW, child, null, null));
+                    }
+                    child.setAlpha(0f);
+                    child.setBackground(null);
+                    child.setBackgroundTintList(null);
                 }
-                child.setBackground(null);
+                continue;
             }
-            if (isFullCardWrapper) {
-                clearMiniPlayerCardBackgrounds(child, miniW, miniH, depth + 1);
+
+            // Skip square album art / small icons.
+            if (child instanceof ImageView) continue;
+
+            clearViewFill(child);
+            clearMiniPlayerCardBackgrounds(child, miniW, miniH, depth + 1);
+        }
+    }
+
+    /** Insets thin bottom progress strips inside the mini-player so they never poke past curved corners. */
+    private static void insetMiniPlayerProgress(View root, int miniW, float density, float radiusDp, int depth) {
+        if (root == null || depth > 6) return;
+        if (root instanceof android.widget.ProgressBar) {
+            int w = root.getWidth();
+            int h = root.getHeight();
+            if ((miniW <= 0 || w >= miniW * 0.65f) && h > 0 && h <= dp(density, 10)) {
+                int targetPad = Math.max(dp(density, 12), Math.round(radiusDp * 0.70f * density));
+                if (root.getPaddingLeft() < targetPad || root.getPaddingRight() < targetPad) {
+                    if (!SAVED.containsKey(root)) {
+                        SAVED.put(root, new SavedStyle(Kind.MINI_PROGRESS, root, null, null));
+                    }
+                    root.setPadding(
+                            Math.max(root.getPaddingLeft(), targetPad),
+                            root.getPaddingTop(),
+                            Math.max(root.getPaddingRight(), targetPad),
+                            root.getPaddingBottom());
+                }
+            }
+            return;
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) root;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                insetMiniPlayerProgress(g.getChildAt(i), miniW, density, radiusDp, depth + 1);
             }
         }
+    }
+
+    private static boolean hasOpaqueCardLikeFill(View v) {
+        if (v == null) return false;
+        if (isCardView(v)) {
+            ColorStateList cbg = invokeCslGetter(v, "getCardBackgroundColor");
+            if (cbg != null && Color.alpha(cbg.getDefaultColor()) >= 0x30) return true;
+        }
+        return isOpaqueCardBackground(v.getBackground()) || v.getBackgroundTintList() != null;
+    }
+
+    private static boolean isPureTransparent(Drawable d) {
+        return d instanceof ColorDrawable && Color.alpha(((ColorDrawable) d).getColor()) == 0;
+    }
+
+    static boolean isCardView(View view) {
+        return view != null && hasClassInHierarchy(view.getClass(), "androidx.cardview.widget.CardView");
     }
 
     /** Rounds square album art inside the mini-player cleanly so it never looks chopped by the card radius. */
@@ -717,6 +895,11 @@ public final class SpotifyGlassChrome {
         }
 
         if (buttonsOn) {
+            if (isGlassInputCandidate(view, density, screenW)) {
+                applyGlassInput(view, density, recipe);
+                stats.inputs++;
+                return;
+            }
             if (isMaterialChip(view)) {
                 applyMaterialChip(view, density, recipe);
                 stats.chips++;
@@ -745,6 +928,11 @@ public final class SpotifyGlassChrome {
                 else if (kind == Kind.GLASS_PILL) stats.pills++;
                 else if (kind == Kind.ACCENT_CIRCLE || kind == Kind.ACCENT_PILL) stats.accentButtons++;
                 return;
+            }
+            if (isGlassCardCandidate(view, density, screenW)) {
+                applyGlassCard(view, density, recipe);
+                stats.cards++;
+                // Continue walking inside cards so buttons/PlayButtonViews/SeekBars get glass too!
             }
         }
 
@@ -798,6 +986,97 @@ public final class SpotifyGlassChrome {
         return Kind.GLASS_PILL;
     }
 
+    static boolean isEncoreIconOrPillButton(View view) {
+        if (view == null) return false;
+        if (hasClassInHierarchy(view.getClass(),
+                "com.spotify.legacyglue.widgetstate.StateListAnimatorImageButton")
+                || hasClassInHierarchy(view.getClass(),
+                "com.spotify.legacyglue.widgetstate.StateListAnimatorButton")) {
+            return true;
+        }
+        String pkg = view.getClass().getName();
+        return (view instanceof Button || view instanceof ImageButton)
+                && (pkg.startsWith("com.spotify.encoreconsumermobile.")
+                || pkg.startsWith("com.spotify.encoremobile.")
+                || pkg.startsWith("com.spotify.prerelease.uiusecases.mutebutton."));
+    }
+
+    static boolean isGlassCardCandidate(View view, float density, int screenW) {
+        if (view == null || !(view instanceof ViewGroup)) return false;
+        boolean cardClass = isCardView(view)
+                || hasClassInHierarchy(view.getClass(),
+                "com.spotify.encoremobile.roundedcorner.RoundedConstraintLayout");
+        if (!cardClass) return false;
+        int w = view.getWidth();
+        int h = view.getHeight();
+        return w >= dp(density, 60) && w <= screenW * 0.96f
+                && h >= dp(density, 40) && h <= dp(density, 260);
+    }
+
+    static boolean isGlassInputCandidate(View view, float density, int screenW) {
+        if (!(view instanceof EditText)) return false;
+        int w = view.getWidth();
+        int h = view.getHeight();
+        return w >= dp(density, 120) && w <= screenW * 0.96f
+                && h >= dp(density, 32) && h <= dp(density, 64);
+    }
+
+    private static void applyGlassCard(View view, float density, Recipe recipe) {
+        float radiusDp = view.getHeight() > 0
+                ? Math.min(18f, (view.getHeight() / density) * 0.5f)
+                : 18f;
+        SavedStyle existing = SAVED.get(view);
+        if (existing != null && existing.kind == Kind.GLASS_CARD) {
+            recipe.applyTo(existing.glassFg, radiusDp);
+            return;
+        }
+        if (existing != null) return;
+
+        HexaGunGlassDrawable rim = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, radiusDp, recipe.dark, recipe.tint);
+        recipe.applyTo(rim, radiusDp);
+        SAVED.put(view, new SavedStyle(Kind.GLASS_CARD, view, null, rim));
+
+        if (isCardView(view)) {
+            ColorStateList orig = invokeCslGetter(view, "getCardBackgroundColor");
+            if (orig != null && Color.alpha(orig.getDefaultColor()) >= 0x40
+                    && !isSaturatedColor(orig.getDefaultColor())) {
+                int baseRgb = HexaGunOptics.tintedGlassMedium(
+                        recipe.dark ? 0x1E2025 : 0xF0F2F6, recipe.tint & 0x00FFFFFF, recipe.dark ? 0.52f : 0.30f);
+                int alpha = Math.round(HexaGunOptics.clamp(Math.max(recipe.filmOpacity, recipe.dark ? 0.38f : 0.48f), 0f, 0.85f) * 255f);
+                invokeSetter(view, "setCardBackgroundColor", ColorStateList.class,
+                        ColorStateList.valueOf(Color.argb(alpha, (baseRgb >> 16) & 0xFF, (baseRgb >> 8) & 0xFF, baseRgb & 0xFF)));
+            }
+            invokeFloatSetter(view, "setCardElevation", Math.max(invokeFloatGetter(view, "getCardElevation"), 4f * density));
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            view.setForeground(rim);
+        }
+        view.setOutlineProvider(roundedOutline(radiusDp * density));
+        view.setClipToOutline(true);
+    }
+
+    private static void applyGlassInput(View view, float density, Recipe recipe) {
+        SavedStyle existing = SAVED.get(view);
+        if (existing != null && existing.kind == Kind.GLASS_INPUT) {
+            recipe.applyTo(existing.glassBg, 0f);
+            return;
+        }
+        if (existing != null) {
+            restore(view, existing);
+            SAVED.remove(view);
+        }
+        HexaGunGlassDrawable bg = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.CAPSULE, view, density, 0f, recipe.dark, recipe.tint);
+        recipe.applyTo(bg, 0f);
+        SAVED.put(view, new SavedStyle(Kind.GLASS_INPUT, view, bg, null));
+        view.setBackgroundTintList(null);
+        view.setBackground(bg);
+        view.setOutlineProvider(roundedOutline(Math.max(view.getWidth(), view.getHeight())));
+        view.setClipToOutline(true);
+        view.setElevation(Math.max(view.getElevation(), 2f * density));
+    }
+
     static Kind classifyControl(View view, float density, int screenW, int screenH) {
         if (view instanceof EditText || view instanceof SurfaceView || view instanceof TextureView
                 || view instanceof WebView || view instanceof CheckBox || view instanceof RadioButton
@@ -809,26 +1088,26 @@ public final class SpotifyGlassChrome {
         if (w <= 0 || h <= 0 || h > dp(density, 78) || w > screenW * 0.78f) return Kind.NONE;
 
         String cls = view.getClass().getSimpleName().toLowerCase();
-        String pkg = view.getClass().getName();
-        boolean isEncoreButton = pkg.startsWith("com.spotify.encoreconsumermobile.")
-                || pkg.startsWith("com.spotify.encoremobile.")
-                || pkg.startsWith("com.spotify.legacyglue.widgetstate.");
-        boolean looksLikeChipOrButton = view instanceof Button || view instanceof ImageButton
-                || view instanceof CompoundButton || isEncoreButton
+        boolean forceEncoreGlass = isEncoreIconOrPillButton(view);
+        boolean looksLikeChipOrButton = forceEncoreGlass
+                || view instanceof Button || view instanceof ImageButton
+                || view instanceof CompoundButton
                 || cls.contains("chip") || cls.contains("pill") || cls.contains("button");
         boolean clickable = view.isClickable() || view.hasOnClickListeners() || looksLikeChipOrButton;
         if (!clickable) return Kind.NONE;
 
         Drawable bg = view.getBackground();
         Integer bgColor = extractViewColor(view);
-        if (bg == null && bgColor == null) return Kind.NONE;
-        if (bgColor == null && !looksLikeChipOrButton) return Kind.NONE;
-        if (bgColor != null && Color.alpha(bgColor) < 20) return Kind.NONE;
+        if (!forceEncoreGlass) {
+            if (bg == null && bgColor == null) return Kind.NONE;
+            if (bgColor == null && !looksLikeChipOrButton) return Kind.NONE;
+            if (bgColor != null && Color.alpha(bgColor) < 20) return Kind.NONE;
+        }
 
         float aspect = (float) w / (float) h;
-        boolean isCircle = aspect >= 0.78f && aspect <= 1.28f
-                && h >= dp(density, 28) && h <= dp(density, 76);
-        boolean isPill = aspect > 1.28f
+        boolean isCircle = aspect >= 0.72f && aspect <= 1.38f
+                && h >= dp(density, 24) && h <= dp(density, 76);
+        boolean isPill = aspect > 1.38f
                 && h >= dp(density, 24) && h <= dp(density, 58)
                 && w >= dp(density, 40) && w <= dp(density, 320);
         if (!isCircle && !isPill) return Kind.NONE;
@@ -1183,16 +1462,23 @@ public final class SpotifyGlassChrome {
     }
 
     private static String dumpMiniTree(View v, int depth) {
-        if (v == null || depth > 2) return "";
+        if (v == null || depth > 4) return "";
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < depth; i++) sb.append("  ");
         sb.append(v.getClass().getSimpleName()).append(" ").append(v.getWidth()).append("x").append(v.getHeight());
         Drawable bg = v.getBackground();
         if (bg != null) sb.append(" bg=").append(bg.getClass().getSimpleName());
+        ColorStateList tint = v.getBackgroundTintList();
+        if (tint != null) sb.append(" tint=#").append(Integer.toHexString(tint.getDefaultColor()));
+        if (isCardView(v)) {
+            ColorStateList cbg = invokeCslGetter(v, "getCardBackgroundColor");
+            if (cbg != null) sb.append(" cardBg=#").append(Integer.toHexString(cbg.getDefaultColor()));
+        }
+        if (v.getAlpha() < 0.99f) sb.append(" a=").append(v.getAlpha());
         sb.append('\n');
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < Math.min(g.getChildCount(), 6); i++) {
+            for (int i = 0; i < Math.min(g.getChildCount(), 10); i++) {
                 sb.append(dumpMiniTree(g.getChildAt(i), depth + 1));
             }
         }

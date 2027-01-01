@@ -136,7 +136,7 @@ public class SpotifyGlassChromeTest {
             root.addView(row);
             layout(row, 200, 44);
 
-            // EditText input should NOT be touched.
+            // Search EditText gets a frosted HexaGun Liquid Glass capsule pill.
             EditText search = new EditText(activity);
             Drawable searchBg = pillDrawable(0xFF333333, 20f);
             search.setBackground(searchBg);
@@ -147,6 +147,7 @@ public class SpotifyGlassChromeTest {
             assertEquals(1, stats.circles);
             assertEquals(1, stats.pills);
             assertEquals(2, stats.accentButtons);
+            assertEquals(1, stats.inputs);
             assertEquals(1, stats.sliders);
             assertEquals(1, stats.switches);
             assertTrue(stats.recipe.contains("q=Quality"));
@@ -167,9 +168,9 @@ public class SpotifyGlassChromeTest {
             assertNotSame(origProgress, seekBar.getProgressDrawable());
             assertNotSame(origSwitchThumb, toggle.getThumbDrawable());
             assertNotSame(origSwitchTrack, toggle.getTrackDrawable());
-            // Ignored views remain stock.
+            // Search input got HexaGun CAPSULE glass pill; transparent row stayed untouched.
             assertFalse(row.getBackground() instanceof HexaGunGlassDrawable);
-            assertSame(searchBg, search.getBackground());
+            assertTrue(search.getBackground() instanceof HexaGunGlassDrawable);
 
             // Turning off restores EVERY modified view immediately.
             SpotifyGlassChrome.setEverywhereEnabled(activity, false);
@@ -181,6 +182,7 @@ public class SpotifyGlassChromeTest {
             assertSame(originalPillBg, addPill.getBackground());
             assertSame(originalPlayBg, play.getBackground());
             assertNull(play.getForeground());
+            assertSame(searchBg, search.getBackground());
             assertSame(origThumb, seekBar.getThumb());
             assertSame(origProgress, seekBar.getProgressDrawable());
             assertSame(origSwitchThumb, toggle.getThumbDrawable());
@@ -354,6 +356,85 @@ public class SpotifyGlassChromeTest {
             assertEquals(green, scrubber.getProgressTintList());
             assertSame(origThumb, scrubber.getThumb());
             assertSame(origProgress, scrubber.getProgressDrawable());
+        }
+    }
+
+    @Test
+    public void snapsToInnerMiniPlayerCardClearsBackdropAndInsetsProgress() {
+        try (var controller = Robolectric.buildActivity(Activity.class).setup()) {
+            Activity activity = controller.get();
+            FrameLayout root = new FrameLayout(activity);
+            activity.setContentView(root);
+            layout(root, 400, 900);
+
+            // Outer wrapper taller than inner card (exact bug from user screenshot!).
+            FrameLayout outerWrapper = new FrameLayout(activity);
+            outerWrapper.setId(activity.getResources().getIdentifier("now_playing_bar", "id", activity.getPackageName()));
+            FrameLayout innerCard = new FrameLayout(activity);
+            Drawable maroonBg = new GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF4A2018, 0xFF28100C});
+            innerCard.setBackground(maroonBg);
+
+            // Wide decorative backdrop leaf View inside innerCard (should be hidden!).
+            View backdropLeaf = new View(activity);
+            backdropLeaf.setBackground(new ColorDrawable(0xFF4A2018));
+            innerCard.addView(backdropLeaf);
+
+            // Wide banner ImageView backdrop (w >= 3*h, should be hidden!).
+            ImageView wideBanner = new ImageView(activity);
+            wideBanner.setImageDrawable(new ColorDrawable(0xFF331111));
+            innerCard.addView(wideBanner);
+
+            // Square album art (must stay visible & get rounded corners!).
+            ImageView art = new ImageView(activity);
+            art.setImageDrawable(new ColorDrawable(0xFFAA3344));
+            innerCard.addView(art);
+
+            // Thin bottom progress strip (must get horizontal padding inset inside pill curve!).
+            android.widget.ProgressBar miniProgress = new android.widget.ProgressBar(
+                    activity, null, android.R.attr.progressBarStyleHorizontal);
+            innerCard.addView(miniProgress);
+
+            outerWrapper.addView(innerCard);
+            root.addView(outerWrapper);
+
+            layout(outerWrapper, 400, 72);
+            layout(innerCard, 384, 56);
+            layout(backdropLeaf, 384, 56);
+            layout(wideBanner, 384, 56);
+            layout(art, 40, 40);
+            layout(miniProgress, 384, 3);
+
+            // resolveInnerMiniCard snaps directly onto innerCard (56dp), NOT outerWrapper (72dp).
+            assertSame(innerCard, SpotifyGlassChrome.resolveInnerMiniCard(outerWrapper, 1f));
+
+            SpotifyGlassChrome.Recipe recipe = SpotifyGlassChrome.Recipe.from(activity, true);
+            SpotifyGlassChrome.applyMiniPlayer(innerCard, 1f, recipe);
+
+            // Outer wrapper stayed untouched; innerCard got HexaGun glass.
+            assertFalse(outerWrapper.getBackground() instanceof HexaGunGlassDrawable);
+            assertTrue(innerCard.getBackground() instanceof HexaGunGlassDrawable);
+            assertTrue(innerCard.getForeground() instanceof HexaGunGlassDrawable);
+            // Wide backdrops cleared & hidden!
+            assertEquals(0f, backdropLeaf.getAlpha(), 0.001f);
+            assertNull(backdropLeaf.getBackground());
+            assertEquals(0f, wideBanner.getAlpha(), 0.001f);
+            // Square album art untouched & rounded!
+            assertEquals(1f, art.getAlpha(), 0.001f);
+            assertTrue(art.getClipToOutline());
+            // Bottom progress strip inset cleanly inside curved edge!
+            assertTrue(miniProgress.getPaddingLeft() >= 12);
+            assertTrue(miniProgress.getPaddingRight() >= 12);
+
+            // Turning off restores everything cleanly!
+            SpotifyGlassChrome.setEverywhereEnabled(activity, false);
+            SpotifyGlassChrome.styleActivity(activity);
+            assertSame(maroonBg, innerCard.getBackground());
+            assertNull(innerCard.getForeground());
+            assertEquals(1f, backdropLeaf.getAlpha(), 0.001f);
+            assertEquals(1f, wideBanner.getAlpha(), 0.001f);
+            assertEquals(0, miniProgress.getPaddingLeft());
+            assertEquals(0, miniProgress.getPaddingRight());
         }
     }
 
