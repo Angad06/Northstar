@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.11.1** (`main`) · **10 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.11.1** (`main`) · **11 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -19,6 +19,7 @@
 | **Local files from a server** | Streams audio from an HTTPS WebDAV folder or Jellyfin music library into Local Files and Your Library. Configure the server in Spicetify settings; playback needs Spotify's Local audio files setting. Experimental; requires byte-range support. Not available for root mount installs. |
 | **Pin shortcuts on Home** | Pick playlists, albums or Liked Songs to pin first on Home, or turn on Show only my pins to hide Spotify's other shortcuts. Pins are saved on this device; restart Spotify after changing them. |
 | **Spicetify extensions** | Adds Android versions of Spicetify extensions to the Spicetify Marketplace's Extensions tab, in Spicetify settings, each off until you turn it on. Trash Bin skips the songs and artists you throw away, Play a random song adds a Random pill on Home, Shuffle+ plays in a truly random order from a long press on Now Playing's shuffle button or a playlist's menu, and Hide podcasts hides podcasts and episodes, and audiobooks unless you turn that off. Also: WikiFy, What It Means, YT Video, Extended copy, Image opener, Display full Album date, What's That Genre?, WhoAdded, Find Duplicates, Auto Skip, Skip by duration, Skip after timestamp, AI Band Blocker, Basify, SkipStats, Session Stats, Star Ratings, Writeify, Playlists with this song, Playlist intersection, Find duplicate tracks, All of Artist, Play without Context, Context Switcher, LuckyLP, Autoplay, Weighted Playlists, Bookmark, Loopy Loop, Skip song part, Play Next and Queue Time. |
+| **Spicy EX lyrics** | Adds Spicy EX animated synced lyrics, Now Playing player cards (Live Lyric Card, Theater View, Artwork Lyrics Overlay), animated Share Cards, 30+ AGSL Paper Shaders, multiple lyrics providers (LRCLIB, AMLL, QQ Music, NetEase, SpicyLyrics.org, local TTML), offline/AI readings & translation. Android Auto lyrics are not included because they require hooking a separate root/LSPosed app. |
 | **Theme colors** | Choose a theme, such as OLED, or your own colors in Spicetify settings. Requires Android 11 or later. Some screens and hardcoded colors keep Spotify's colors. |
 
 ---

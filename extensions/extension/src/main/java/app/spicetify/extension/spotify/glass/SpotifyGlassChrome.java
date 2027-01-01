@@ -1098,7 +1098,19 @@ public final class SpotifyGlassChrome {
 
     private static boolean shouldSkipTree(View view) {
         String cls = view.getClass().getName();
-        if (cls.startsWith("app.southstar21.") || cls.startsWith("app.spicetify.extension.spotify.settings.")) return true;
+        if (cls.startsWith("app.southstar21.")
+                || cls.startsWith("app.spicetify.extension.spotify.settings.")
+                || cls.startsWith("com.eza.spicyex.")) {
+            return true;
+        }
+        Object tag = view.getTag();
+        if (tag instanceof Integer) {
+            int t = (Integer) tag;
+            if (t == 0x53504C41 || t == 0x53504C43 || t == 0x53504C4D
+                    || t == 0x53504C50 || t == 0x53504C53 || t == 0x53504C54 || t == 0x53504C58) {
+                return true;
+            }
+        }
         if (view.getId() != View.NO_ID) {
             try {
                 String entry = view.getResources().getResourceEntryName(view.getId());

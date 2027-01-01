@@ -42,10 +42,11 @@ Spicetify themes, Marketplace & 36 desktop extensions — fused with southstar21
 
 ## ✨ What's inside
 
-Northstar combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** and **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** into a single **10-patch** bundle — plus Android-style **Adaptive playback**. Everything lives inside Spotify under **Profile → Settings and privacy → Spicetify**.
+Northstar combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)**, **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)**, and **[amarinne/spicy-ex](https://github.com/amarinne/spicy-ex)** into a single **11-patch** bundle — plus Android-style **Adaptive playback**. Everything lives inside Spotify under **Profile → Settings and privacy → Spicetify**.
 
 | Patch | Default | Category | Summary |
 |---|:---:|---|---|
+| **Spicy EX lyrics** | On | Lyrics | Animated synced lyrics, Now Playing player cards (Live Lyric Card, Theater View, Artwork Lyrics Overlay), animated Share Cards, 30+ AGSL Paper Shaders, LRCLIB/AMLL/QQ/NetEase/SpicyLyrics.org/TTML sources, offline & AI readings/translation *(Android Auto excluded; requires separate root/LSPosed app)* |
 | **Liquid Glass navigation bar** | On | Navigation | Floating iOS 26-style Liquid Glass, Material 3 Expressive, or Solid bar with live blur, refraction, jelly physics, Garage editor, and theme syncing |
 | **Adaptive playback** | On | Playback | Automatically pauses Spotify when media volume drops to 0 (or is muted) and resumes when you raise it back up — no restart needed to toggle |
 | **Theme colors** | On | Appearance | Built-in presets, OLED, Material You, custom colors, Spicetify Marketplace themes, `color.ini` / `--spice-*` CSS import, and background images |
@@ -248,11 +249,11 @@ Uninstall the patched app and reinstall Spotify from Google Play. Because stock 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.1](https://github.com/Angad06/Northstar/releases/tag/v1.11.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**10 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.1](https://github.com/Angad06/Northstar/releases/tag/v1.11.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 10 | `9.2.4.2644` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
+| 1 | [**Spotify**](PATCHES.md#spotify-comspotifymusic) | 11 | `9.2.4.2644` | [`com.spotify.music`](https://play.google.com/store/apps/details?id=com.spotify.music) |
 <!-- PATCHES_END -->
 
 ---
@@ -270,9 +271,9 @@ The compiled bundle is output to `patches/build/libs/patches-*.mpp` and can be l
 
 ## 📄 License & Credits
 
-- Licensed under **[GPL-3.0](LICENSE)** with the upstream **[NOTICE](NOTICE)** retained (including Morphe's Section 7c name notice).
+- Combined work distributed under **[AGPL-3.0](LICENSES/SpicyEX-AGPL-3.0.txt)** (due to Spicy EX integration) with upstream **[GPL-3.0](LICENSE)** and **[NOTICE](NOTICE)** retained (including Morphe's Section 7c name notice).
 - Built from **[MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template)**.
-- Combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** (GPL-3.0) and **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** (GPL-3.0).
+- Combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** (GPL-3.0), **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** (GPL-3.0), and **[amarinne/spicy-ex](https://github.com/amarinne/spicy-ex)** (AGPL-3.0 — see [LICENSES/SpicyEX-NOTICE.txt](LICENSES/SpicyEX-NOTICE.txt) for Paper Shaders, OpenCC, Lucide, AMLL, Spicy Lyrics, and model attributions).
 - Unified Liquid Glass engine, optics, sliders, toggles, and material controls ported from **[lullakhau/HexaGun](https://github.com/lullakhau/HexaGun)** (GPL-3.0), with optical bevel/specular equations from **[QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android)** (MIT).
 - Liquid Glass lens shader and drop physics adapted from **[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)** / **[backdrop](https://github.com/Kyant0/backdrop)** by Kyant (Apache-2.0 — see [LICENSES/AndroidLiquidGlass-Apache-2.0.txt](LICENSES/AndroidLiquidGlass-Apache-2.0.txt)).
 - Material 3 Expressive shapes adapted from **AndroidX** (Apache-2.0 — see [LICENSES/AndroidX-Apache-2.0.txt](LICENSES/AndroidX-Apache-2.0.txt)).
