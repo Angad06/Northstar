@@ -187,6 +187,10 @@ public final class SpicyExRuntime {
         return SpicyExCrashRecorder.lastCrash(context);
     }
 
+    public static String diagnostics(Context context) {
+        return SpicyExCrashRecorder.diagnostics(context);
+    }
+
     public static void clearLastCrash(Context context) {
         SpicyExCrashRecorder.clear(context);
     }

@@ -250,6 +250,18 @@ public final class SpicyExBridge {
         }
     }
 
+    /** Returns persisted Spicy EX breadcrumbs and last crash trace for debugging. */
+    public static String diagnostics(Context context) {
+        if (context == null) return "";
+        try {
+            Class<?> runtime = Class.forName("com.eza.spicyex.hooks.SpicyExRuntime");
+            Object value = runtime.getMethod("diagnostics", Context.class).invoke(null, context);
+            return value instanceof String ? (String) value : "";
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
     /** Clears the persisted Spicy EX crash/error log. */
     public static void clearLastCrash(Context context) {
         if (context == null) return;

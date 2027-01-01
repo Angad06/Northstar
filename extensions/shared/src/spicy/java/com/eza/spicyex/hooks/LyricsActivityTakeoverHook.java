@@ -186,13 +186,13 @@ final class LyricsActivityTakeoverHook {
     void onActivityResumed(Activity activity) {
         if (activity == null) return;
         References.setCurrentActivity(activity);
-        android.app.Dialog dialog = fullscreenDialogs.get(activity);
-        NativeSpicyShellView dialogShell = fullscreenShells.get(activity);
-        if (dialog != null && dialog.isShowing() && dialogShell != null) {
+        FrameLayout overlay = fullscreenOverlays.get(activity);
+        NativeSpicyShellView overlayShell = fullscreenShells.get(activity);
+        if (overlay != null && overlay.getParent() != null && overlayShell != null) {
             try {
-                dialogShell.start();
+                overlayShell.start();
             } catch (Throwable t) {
-                SpicyExCrashRecorder.record("dialog_resume", t);
+                SpicyExCrashRecorder.record("overlay_resume", t);
             }
         }
         if (isLyricsFullscreenActivity(activity)) {
@@ -221,12 +221,12 @@ final class LyricsActivityTakeoverHook {
         if (activity == null) return;
         cancelExtraLyricsButtonInjection(activity);
         nowPlayingInjector.stop(activity);
-        NativeSpicyShellView dialogShell = fullscreenShells.get(activity);
-        if (dialogShell != null) {
+        NativeSpicyShellView overlayShell = fullscreenShells.get(activity);
+        if (overlayShell != null) {
             try {
-                dialogShell.stop();
+                overlayShell.stop();
             } catch (Throwable t) {
-                SpicyExCrashRecorder.record("dialog_pause", t);
+                SpicyExCrashRecorder.record("overlay_pause", t);
             }
         }
     }
@@ -242,7 +242,24 @@ final class LyricsActivityTakeoverHook {
     }
 
     boolean onDispatchKeyEvent(Activity activity, KeyEvent event) {
-        if (activity == null || event == null || !isLyricsFullscreenActivity(activity)) return false;
+        if (activity == null || event == null) return false;
+        FrameLayout overlay = fullscreenOverlays.get(activity);
+        if (overlay != null && overlay.getParent() != null) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                try {
+                    NativeSpicyShellView shell = fullscreenShells.get(activity);
+                    if (shell != null && shell.consumeBack()) return true;
+                    dismissFullscreenDialog(activity);
+                    return true;
+                } catch (Throwable t) {
+                    SpicyExCrashRecorder.record("overlay_back", t);
+                    dismissFullscreenDialogNow(activity);
+                    return true;
+                }
+            }
+            return event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_DOWN;
+        }
+        if (!isLyricsFullscreenActivity(activity)) return false;
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK
                 && event.getAction() == KeyEvent.ACTION_UP
                 && shouldInterceptLyricsBack(SESSION_STATE.isActive(), hasNativeSpicyRoot(activity))
@@ -916,7 +933,10 @@ final class LyricsActivityTakeoverHook {
         button.setPadding(dp(8), dp(8), dp(8), dp(8));
         button.setClickable(true);
         button.setFocusable(true);
-        button.setOnClickListener(v -> launchNativeLyricsFullscreen(activity));
+        button.setOnClickListener(v -> {
+            SpicyExCrashRecorder.step("click:mini_player_logo");
+            launchNativeLyricsFullscreen(activity);
+        });
         return button;
     }
 
@@ -962,7 +982,10 @@ final class LyricsActivityTakeoverHook {
         button.setPadding(dp(12), dp(12), dp(12), dp(12));
         button.setClickable(true);
         button.setFocusable(true);
-        button.setOnClickListener(v -> launchNativeLyricsFullscreen(activity));
+        button.setOnClickListener(v -> {
+            SpicyExCrashRecorder.step("click:footer_logo");
+            launchNativeLyricsFullscreen(activity);
+        });
         return button;
     }
 
@@ -1006,128 +1029,75 @@ final class LyricsActivityTakeoverHook {
         }) != null;
     }
 
-    private final WeakHashMap<Activity, android.app.Dialog> fullscreenDialogs = new WeakHashMap<>();
+    private final WeakHashMap<Activity, FrameLayout> fullscreenOverlays = new WeakHashMap<>();
     private final WeakHashMap<Activity, NativeSpicyShellView> fullscreenShells = new WeakHashMap<>();
 
     boolean launchNativeLyricsFullscreen(Activity activity) {
         SpicyExCrashRecorder.markSurfaceOpened();
+        SpicyExCrashRecorder.step("launch:enter");
         try {
             if (activity == null || activity.isFinishing()
                     || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) return false;
-            if (!isNativeSpicyEnabled(activity)) return false;
+            if (!isNativeSpicyEnabled(activity)) {
+                SpicyExCrashRecorder.step("launch:disabled");
+                return false;
+            }
 
-            android.app.Dialog existing = fullscreenDialogs.get(activity);
-            if (existing != null && existing.isShowing()) {
+            FrameLayout content = activity.findViewById(android.R.id.content);
+            if (content == null) {
+                SpicyExCrashRecorder.step("launch:no_content");
+                return false;
+            }
+
+            FrameLayout existing = fullscreenOverlays.get(activity);
+            if (existing != null && existing.getParent() == content) {
+                existing.bringToFront();
                 NativeSpicyShellView existingShell = fullscreenShells.get(activity);
                 if (existingShell != null) existingShell.start();
+                SpicyExCrashRecorder.step("launch:reuse");
                 return true;
             }
             if (existing != null) {
                 dismissFullscreenDialogNow(activity);
             }
 
+            SpicyExCrashRecorder.step("launch:new_shell");
             NativeSpicyShellView shell = new NativeSpicyShellView(host, activity);
             shell.setTag(TAG_NATIVE_SPICY_ROOT);
             shell.setHostedInDialog(true);
-            shell.setAlpha(0f);
-            shell.setTranslationY(dp(24));
 
-            android.app.Dialog dialog = new android.app.Dialog(
-                    activity, android.R.style.Theme_Black_NoTitleBar);
-            try {
-                dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-            } catch (Throwable ignored) {
+            SpicyExCrashRecorder.step("launch:new_overlay");
+            FrameLayout overlayHost = new FrameLayout(activity);
+            overlayHost.setTag(TAG_NATIVE_SPICY_ROOT);
+            overlayHost.setBackgroundColor(Color.BLACK);
+            overlayHost.setClickable(true);
+            overlayHost.setFocusable(true);
+            overlayHost.setFocusableInTouchMode(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                overlayHost.setElevation(dp(120));
             }
-
-            FrameLayout hostRoot = new FrameLayout(activity);
-            hostRoot.setBackgroundColor(Color.BLACK);
-            hostRoot.addView(shell, new FrameLayout.LayoutParams(
+            overlayHost.setAlpha(0f);
+            overlayHost.setTranslationY(dp(24));
+            overlayHost.addView(shell, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
-            dialog.setContentView(hostRoot, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT));
 
-            android.view.Window window = dialog.getWindow();
-            if (window != null) {
-                try {
-                    window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-                    window.setLayout(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT);
-                } catch (Throwable ignored) {
-                }
-                try {
-                    window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                    window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
-                            | android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-                    window.setStatusBarColor(Color.TRANSPARENT);
-                    window.setNavigationBarColor(Color.TRANSPARENT);
-                } catch (Throwable ignored) {
-                }
-                if (Build.VERSION.SDK_INT >= 28) {
-                    try {
-                        android.view.WindowManager.LayoutParams attrs = window.getAttributes();
-                        attrs.layoutInDisplayCutoutMode =
-                                android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                        window.setAttributes(attrs);
-                    } catch (Throwable ignored) {
-                    }
-                }
-                try {
-                    if (Build.VERSION.SDK_INT >= 30) {
-                        window.setDecorFitsSystemWindows(false);
-                    } else {
-                        window.getDecorView().setSystemUiVisibility(
-                                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-
-            dialog.setOnKeyListener((d, keyCode, event) -> {
-                try {
-                    if (event != null && keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                        if (shell.consumeBack()) return true;
-                        dismissFullscreenDialog(activity);
-                        return true;
-                    }
-                    return event != null && keyCode == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_DOWN;
-                } catch (Throwable t) {
-                    SpicyExCrashRecorder.record("dialog_key", t);
-                    dismissFullscreenDialogNow(activity);
-                    return true;
-                }
-            });
-
-            dialog.setOnDismissListener(d -> {
-                try {
-                    shell.stop();
-                } catch (Throwable t) {
-                    SpicyExCrashRecorder.record("dialog_dismiss_stop", t);
-                }
-                if (fullscreenDialogs.get(activity) == d) {
-                    fullscreenDialogs.remove(activity);
-                    fullscreenShells.remove(activity);
-                }
-            });
-
-            fullscreenDialogs.put(activity, dialog);
+            fullscreenOverlays.put(activity, overlayHost);
             fullscreenShells.put(activity, shell);
-            dialog.show();
-            if (window != null) {
-                try {
-                    window.setLayout(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.MATCH_PARENT);
-                } catch (Throwable ignored) {
-                }
-            }
+
+            SpicyExCrashRecorder.step("launch:add_view");
+            content.addView(overlayHost, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            overlayHost.bringToFront();
+
+            SpicyExCrashRecorder.step("launch:shell_start");
             shell.start();
-            shell.animate().alpha(1f).translationY(0f).setDuration(260).start();
-            XpLog.log(NativeSpicyLyricsHook.TAG + " opened Spicy EX fullscreen lyrics dialog");
+
+            SpicyExCrashRecorder.step("launch:animate");
+            overlayHost.animate().alpha(1f).translationY(0f).setDuration(240).start();
+            SpicyExCrashRecorder.step("launch:ok");
+            XpLog.log(NativeSpicyLyricsHook.TAG + " opened Spicy EX fullscreen lyrics overlay");
             return true;
         } catch (Throwable t) {
             dismissFullscreenDialogNow(activity);
@@ -1137,8 +1107,8 @@ final class LyricsActivityTakeoverHook {
     }
 
     boolean dismissFullscreenDialog(Activity activity) {
-        android.app.Dialog dialog = activity == null ? null : fullscreenDialogs.get(activity);
-        if (dialog == null) return false;
+        FrameLayout overlay = activity == null ? null : fullscreenOverlays.get(activity);
+        if (overlay == null) return false;
         NativeSpicyShellView shell = fullscreenShells.get(activity);
         if (shell == null || activity.isFinishing()
                 || (Build.VERSION.SDK_INT >= 17 && activity.isDestroyed())) {
@@ -1146,11 +1116,11 @@ final class LyricsActivityTakeoverHook {
             return true;
         }
         try {
-            shell.animate().alpha(0f).translationY(dp(24)).setDuration(200).withEndAction(() -> {
+            overlay.animate().alpha(0f).translationY(dp(24)).setDuration(200).withEndAction(() -> {
                 try {
                     dismissFullscreenDialogNow(activity);
                 } catch (Throwable t) {
-                    SpicyExCrashRecorder.record("dialog_dismiss_end", t);
+                    SpicyExCrashRecorder.record("overlay_dismiss_end", t);
                 }
             }).start();
         } catch (Throwable t) {
@@ -1162,16 +1132,20 @@ final class LyricsActivityTakeoverHook {
     private void dismissFullscreenDialogNow(Activity activity) {
         if (activity == null) return;
         NativeSpicyShellView shell = fullscreenShells.remove(activity);
-        android.app.Dialog dialog = fullscreenDialogs.remove(activity);
+        FrameLayout overlay = fullscreenOverlays.remove(activity);
         if (shell != null) {
             try {
                 shell.stop();
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                SpicyExCrashRecorder.record("overlay_stop", t);
             }
         }
-        if (dialog != null) {
+        if (overlay != null) {
             try {
-                if (dialog.isShowing()) dialog.dismiss();
+                overlay.animate().cancel();
+                if (overlay.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) overlay.getParent()).removeView(overlay);
+                }
             } catch (Throwable ignored) {
             }
         }

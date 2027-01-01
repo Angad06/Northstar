@@ -2,22 +2,23 @@ package com.eza.spicyex.hooks;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.ImageButton;
 
 import com.eza.spicyex.R;
 import com.eza.spicyex.xposed.platform.XpRes;
+import com.google.android.flexbox.AlignItems;
 import com.google.android.flexbox.FlexWrap;
 import com.google.android.flexbox.FlexboxLayout;
-import com.google.android.flexbox.AlignItems;
 import com.google.android.flexbox.JustifyContent;
 
 import org.junit.Test;
@@ -25,7 +26,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
-import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.lang.reflect.Field;
@@ -53,9 +53,11 @@ public class SpicyExFullscreenCrashTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    public void fullscreenDialogOpensMeasuresDrawsAndDismissesWithoutCrash() throws Exception {
+    public void fullscreenOverlayOpensMeasuresDrawsAndClosesOnBackWithoutCrash() throws Exception {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         XpRes.attachHostContext(activity);
+        SpicyExCrashRecorder.install(activity);
+        SpicyExCrashRecorder.clear(activity);
 
         NativeSpicyLyricsHook hook = new NativeSpicyLyricsHook(activity);
         Field takeoverField = NativeSpicyLyricsHook.class.getDeclaredField("activityTakeoverHook");
@@ -65,37 +67,49 @@ public class SpicyExFullscreenCrashTest {
         boolean launched = takeover.launchNativeLyricsFullscreen(activity);
         assertTrue("Expected launchNativeLyricsFullscreen to succeed", launched);
 
+        Field overlaysField = LyricsActivityTakeoverHook.class.getDeclaredField("fullscreenOverlays");
+        overlaysField.setAccessible(true);
+        WeakHashMap<Activity, FrameLayout> overlays =
+                (WeakHashMap<Activity, FrameLayout>) overlaysField.get(takeover);
+        FrameLayout overlay = overlays.get(activity);
+        assertNotNull("Expected overlay mounted directly in activity content", overlay);
+
+        FrameLayout content = activity.findViewById(android.R.id.content);
+        assertEquals(content, overlay.getParent());
+
         Field shellsField = LyricsActivityTakeoverHook.class.getDeclaredField("fullscreenShells");
         shellsField.setAccessible(true);
         WeakHashMap<Activity, NativeSpicyShellView> shells =
                 (WeakHashMap<Activity, NativeSpicyShellView>) shellsField.get(takeover);
         NativeSpicyShellView shell = shells.get(activity);
-        assertNotNull("Expected shell view mounted in dialog", shell);
-
-        Dialog dialog = ShadowDialog.getLatestDialog();
-        assertNotNull("Expected dialog to be shown", dialog);
-        assertTrue(dialog.isShowing());
+        assertNotNull("Expected shell view mounted in overlay", shell);
 
         // Exercise full measure -> layout -> draw cycle
         int wSpec = View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY);
         int hSpec = View.MeasureSpec.makeMeasureSpec(640, View.MeasureSpec.EXACTLY);
-        shell.measure(wSpec, hSpec);
-        shell.layout(0, 0, 360, 640);
+        overlay.measure(wSpec, hSpec);
+        overlay.layout(0, 0, 360, 640);
         Bitmap bmp = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(bmp);
-            shell.draw(canvas);
+            overlay.draw(canvas);
         } finally {
             bmp.recycle();
         }
 
-        // Tick frame loop & idle looper tasks
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
 
-        // Back key dismisses dialog without finishing host activity
-        boolean handled = takeover.dismissFullscreenDialog(activity);
-        assertTrue(handled);
+        String diag = SpicyExCrashRecorder.diagnostics(activity);
+        assertTrue("Expected launch:ok breadcrumb, got: " + diag, diag.contains("launch:ok"));
+        assertTrue("Expected shell:frame_start breadcrumb, got: " + diag, diag.contains("shell:frame_start"));
+
+        // Back key closes overlay cleanly without finishing host activity
+        assertTrue(takeover.onDispatchKeyEvent(activity,
+                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK)));
+        assertTrue(takeover.onDispatchKeyEvent(activity,
+                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK)));
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks();
+        assertNull("Expected overlay removed after back", overlay.getParent());
         assertTrue(!activity.isFinishing());
     }
 
@@ -125,19 +139,23 @@ public class SpicyExFullscreenCrashTest {
     }
 
     @Test
-    public void crashRecorderPersistsAndClearsError() {
+    public void crashRecorderPersistsStepsErrorAndClears() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
         SpicyExCrashRecorder.install(activity);
         SpicyExCrashRecorder.clear(activity);
         assertEquals("", SpicyExCrashRecorder.lastCrash(activity));
+        assertEquals("", SpicyExCrashRecorder.lastSteps(activity));
 
+        SpicyExCrashRecorder.step("click:mini_player_logo");
         SpicyExCrashRecorder.record("unit_test_where", new IllegalStateException("boom"));
-        String recorded = SpicyExCrashRecorder.lastCrash(activity);
-        assertTrue("Expected location in saved crash", recorded.contains("unit_test_where"));
-        assertTrue("Expected exception in saved crash", recorded.contains("IllegalStateException: boom"));
+        String diag = SpicyExCrashRecorder.diagnostics(activity);
+        assertTrue("Expected breadcrumb in diagnostics", diag.contains("click:mini_player_logo"));
+        assertTrue("Expected location in diagnostics", diag.contains("unit_test_where"));
+        assertTrue("Expected exception in diagnostics", diag.contains("IllegalStateException: boom"));
 
         SpicyExCrashRecorder.clear(activity);
         assertEquals("", SpicyExCrashRecorder.lastCrash(activity));
+        assertEquals("", SpicyExCrashRecorder.lastSteps(activity));
     }
 
     @Test

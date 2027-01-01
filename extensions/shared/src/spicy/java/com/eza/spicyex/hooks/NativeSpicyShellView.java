@@ -1671,6 +1671,7 @@ final class NativeSpicyShellView extends FrameLayout {
 
     private static final float PIP_FRAME_INTERVAL_SEC = 0.028f;
     private float pipFrameAccumSec;
+    private boolean recordedFirstFrame;
 
     private final VsyncFrameScheduler frameScheduler = new VsyncFrameScheduler(deltaTimeSeconds -> {
         if (!running) {
@@ -1689,6 +1690,10 @@ final class NativeSpicyShellView extends FrameLayout {
         }
         float dt = deltaTimeSeconds <= 0d ? (1f / 60f) : (float) Math.max(0.001d, Math.min(0.08d, deltaTimeSeconds));
         try {
+            if (!recordedFirstFrame) {
+                recordedFirstFrame = true;
+                SpicyExCrashRecorder.step("shell:first_frame");
+            }
             // Order matters: the reveal publishes this frame's alpha factor, then updateState() runs
             // the renderer, which reads it. Stepping it after would show every row one frame stale.
             stepLoadEntrance(dt);
@@ -2158,11 +2163,13 @@ final class NativeSpicyShellView extends FrameLayout {
         sessionSubscription = host.subscribeLyricsSession(sessionListener);
         shellLifecycle.start();
         playbackClock.reset("");
+        SpicyExCrashRecorder.step("shell:initial_update");
         try {
             updateState(1f / 60f);
         } catch (Throwable t) {
             SpicyExCrashRecorder.recordAndToast(activity, "shell_start_update", t);
         }
+        SpicyExCrashRecorder.step("shell:frame_start");
         frameScheduler.start();
         if (LyricsLayoutEditorReopenPolicy.hasPending()) {
             post(this::checkPendingLayoutEditorReopen);

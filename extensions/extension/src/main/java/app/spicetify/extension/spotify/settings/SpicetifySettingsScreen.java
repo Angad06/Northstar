@@ -311,25 +311,28 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
                     dialog.dismiss();
                     app.spicetify.extension.spotify.extensions.SpicyExBridge.openLyrics(activity);
                 });
+        String diagnostics = app.spicetify.extension.spotify.extensions.SpicyExBridge.diagnostics(this);
         String lastCrash = app.spicetify.extension.spotify.extensions.SpicyExBridge.lastCrash(this);
-        if (!lastCrash.isEmpty()) {
-            String firstLine = lastCrash.split("\n")[0];
-            SpotifyStyle.actionRow(content, "Copy last error",
-                    firstLine + " — tap to copy full stack trace",
-                    view -> {
-                        android.content.ClipboardManager clipboard =
-                                (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-                        if (clipboard != null) {
-                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Spicy EX error", lastCrash));
-                        }
-                        android.widget.Toast.makeText(this, "Copied Spicy EX error log",
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    });
-            SpotifyStyle.actionRow(content, "Clear error log",
-                    "Remove the saved Spicy EX error trace",
+        String diagSubtitle = lastCrash.isEmpty()
+                ? "Copy device info and last launch steps for debugging"
+                : lastCrash.split("\n")[0] + " — tap to copy full trace";
+        SpotifyStyle.actionRow(content, "Copy diagnostics", diagSubtitle,
+                view -> {
+                    android.content.ClipboardManager clipboard =
+                            (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) {
+                        String payload = diagnostics.isEmpty() ? "(no Spicy EX diagnostics recorded)" : diagnostics;
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Spicy EX diagnostics", payload));
+                    }
+                    android.widget.Toast.makeText(this, "Copied Spicy EX diagnostics",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                });
+        if (!lastCrash.isEmpty() || diagnostics.contains("click:") || diagnostics.contains("launch:")) {
+            SpotifyStyle.actionRow(content, "Clear diagnostics",
+                    "Remove the saved Spicy EX steps and error trace",
                     view -> {
                         app.spicetify.extension.spotify.extensions.SpicyExBridge.clearLastCrash(this);
-                        android.widget.Toast.makeText(this, "Cleared Spicy EX error log",
+                        android.widget.Toast.makeText(this, "Cleared Spicy EX diagnostics",
                                 android.widget.Toast.LENGTH_SHORT).show();
                     });
         }
