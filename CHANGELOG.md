@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/Angad06/Northstar/compare/v1.8.0...v1.9.0) (2027-01-01)
+
+### ✨ New Features
+
+* use southstar21 glass widgets, fix mini-player, and style sliders & toggles ([745e8d7](https://github.com/Angad06/Northstar/commit/745e8d7c341f69041fb7e680b02147af699a94b7))
+
 ## [1.8.0](https://github.com/Angad06/Northstar/compare/v1.7.0...v1.8.0) (2027-01-01)
 
 ### ✨ New Features
