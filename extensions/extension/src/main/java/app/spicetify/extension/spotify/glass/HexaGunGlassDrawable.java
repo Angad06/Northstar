@@ -390,6 +390,7 @@ public final class HexaGunGlassDrawable extends Drawable {
                             || sib.getTop() + sib.getTranslationY() > oy + h) {
                         continue;
                     }
+                    if (containsUnsafeHardwareView(sib, 0)) continue;
                     int save = rc.save();
                     rc.translate(sib.getLeft() + sib.getTranslationX(), sib.getTop() + sib.getTranslationY());
                     sib.draw(rc);
@@ -432,6 +433,25 @@ public final class HexaGunGlassDrawable extends Drawable {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static boolean containsUnsafeHardwareView(View v, int depth) {
+        if (v == null || depth > 4) return false;
+        if (v instanceof android.view.SurfaceView
+                || v instanceof android.view.TextureView
+                || v instanceof android.webkit.WebView) {
+            return true;
+        }
+        String name = v.getClass().getName();
+        if (name.contains("ComposeView") || name.contains("AndroidComposeView")) return true;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            int n = Math.min(g.getChildCount(), 8);
+            for (int i = 0; i < n; i++) {
+                if (containsUnsafeHardwareView(g.getChildAt(i), depth + 1)) return true;
+            }
+        }
+        return false;
     }
 
     private void ensureEffects(int w, int h, float radius) {

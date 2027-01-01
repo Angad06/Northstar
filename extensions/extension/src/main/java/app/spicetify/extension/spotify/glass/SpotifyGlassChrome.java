@@ -120,6 +120,8 @@ public final class SpotifyGlassChrome {
         final ColorStateList secondaryTint;
         final boolean splitTrack;
         final float origAlpha;
+        final int bgAlpha;
+        final int bgColor;
         final int padL, padT, padR, padB;
         final ViewOutlineProvider outlineProvider;
         final boolean clipToOutline;
@@ -130,6 +132,8 @@ public final class SpotifyGlassChrome {
         SavedStyle(Kind kind, View view, HexaGunGlassDrawable glassBg, HexaGunGlassDrawable glassFg) {
             this.kind = kind;
             this.background = view.getBackground();
+            this.bgAlpha = this.background != null ? this.background.getAlpha() : 255;
+            this.bgColor = this.background instanceof ColorDrawable ? ((ColorDrawable) this.background).getColor() : 0;
             this.foreground = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? view.getForeground() : null;
             this.thumb = view instanceof SeekBar ? ((SeekBar) view).getThumb()
                     : view instanceof Switch ? ((Switch) view).getThumbDrawable()
@@ -248,6 +252,7 @@ public final class SpotifyGlassChrome {
     public static void install(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
+        SpotifyGlassDiagnostics.installCrashRecorder(app);
         SpotifyGlassWidgets.wireFluidControls();
         HexaGunGlassConfig.init(app);
         if (!installed.compareAndSet(false, true)) return;
@@ -370,11 +375,19 @@ public final class SpotifyGlassChrome {
             }
             if (saved.kind == Kind.MINI_BG_VIEW) {
                 view.setAlpha(saved.origAlpha);
+                if (saved.background != null) {
+                    saved.background.setAlpha(saved.bgAlpha);
+                    if (saved.background instanceof ColorDrawable) ((ColorDrawable) saved.background).setColor(saved.bgColor);
+                }
                 view.setBackground(saved.background);
                 view.setBackgroundTintList(saved.bgTint);
                 return;
             }
             if (saved.kind == Kind.MINI_WRAPPER) {
+                if (saved.background != null) {
+                    saved.background.setAlpha(saved.bgAlpha);
+                    if (saved.background instanceof ColorDrawable) ((ColorDrawable) saved.background).setColor(saved.bgColor);
+                }
                 view.setBackground(saved.background);
                 view.setBackgroundTintList(saved.bgTint);
                 if (saved.cardBg != null || isCardView(view)) {
@@ -595,7 +608,15 @@ public final class SpotifyGlassChrome {
         if (!SAVED.containsKey(view)) {
             SAVED.put(view, new SavedStyle(Kind.MINI_WRAPPER, view, null, null));
         }
-        if (hasBg) view.setBackground(null);
+        // Non-destructive clearing: NEVER null out view.getBackground() inside Spotify's
+        // NowPlayingBar, because playback color animators may call mutate()/setColor() on it.
+        if (hasBg) {
+            try {
+                Drawable mut = bg.mutate();
+                mut.setAlpha(0);
+                if (mut instanceof ColorDrawable) ((ColorDrawable) mut).setColor(Color.TRANSPARENT);
+            } catch (Throwable ignored) {}
+        }
         if (hasTint) view.setBackgroundTintList(null);
         if (isCard) {
             invokeSetter(view, "setCardBackgroundColor", ColorStateList.class, ColorStateList.valueOf(Color.TRANSPARENT));
@@ -621,7 +642,10 @@ public final class SpotifyGlassChrome {
                         SAVED.put(child, new SavedStyle(Kind.MINI_BG_VIEW, child, null, null));
                     }
                     child.setAlpha(0f);
-                    child.setBackground(null);
+                    Drawable bg = child.getBackground();
+                    if (bg != null && !(bg instanceof HexaGunGlassDrawable)) {
+                        try { bg.mutate().setAlpha(0); } catch (Throwable ignored) {}
+                    }
                     child.setBackgroundTintList(null);
                 }
                 continue;
@@ -667,9 +691,17 @@ public final class SpotifyGlassChrome {
                     if (!SAVED.containsKey(root)) {
                         SAVED.put(root, new SavedStyle(Kind.MINI_PROGRESS, root, null, null));
                     }
-                    root.setPadding(
-                            Math.max(root.getPaddingLeft(), pad), root.getPaddingTop(),
-                            Math.max(root.getPaddingRight(), pad), root.getPaddingBottom());
+                    int pl = Math.max(root.getPaddingLeft(), pad);
+                    int pt = root.getPaddingTop();
+                    int pr = Math.max(root.getPaddingRight(), pad);
+                    int pb = root.getPaddingBottom();
+                    if (root.isInLayout()) {
+                        root.post(() -> {
+                            try { root.setPadding(pl, pt, pr, pb); } catch (Throwable ignored) {}
+                        });
+                    } else {
+                        root.setPadding(pl, pt, pr, pb);
+                    }
                 }
             }
             return;
@@ -807,7 +839,12 @@ public final class SpotifyGlassChrome {
         }
 
         boolean isAccent = (kind == Kind.ACCENT_CIRCLE || kind == Kind.ACCENT_PILL);
-        if (isAccent) {
+        Drawable existingBg = view.getBackground();
+        boolean preserveBg = existingBg != null
+                && !(existingBg instanceof ColorDrawable)
+                && !(existingBg instanceof GradientDrawable)
+                && isEncoreIconOrPillButton(view);
+        if (isAccent || preserveBg) {
             HexaGunGlassDrawable fg = new HexaGunGlassDrawable(
                     HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, 0f, recipe.dark, recipe.tint);
             recipe.applyTo(fg, 0f);
@@ -815,7 +852,7 @@ public final class SpotifyGlassChrome {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 view.setForeground(wrapToSquareIfNeeded(kind, view, fg));
             }
-            view.setElevation(Math.max(view.getElevation(), 4f * density));
+            view.setElevation(Math.max(view.getElevation(), (isAccent ? 4f : 2f) * density));
         } else {
             HexaGunGlassDrawable bg = new HexaGunGlassDrawable(
                     HexaGunGlassDrawable.Mode.CAPSULE, view, density, 0f, recipe.dark, recipe.tint);

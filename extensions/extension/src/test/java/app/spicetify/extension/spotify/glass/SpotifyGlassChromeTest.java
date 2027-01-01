@@ -215,7 +215,8 @@ public class SpotifyGlassChromeTest {
             assertTrue(innerCard.getBackground() instanceof HexaGunGlassDrawable);
             assertTrue(innerCard.getForeground() instanceof HexaGunGlassDrawable);
             assertEquals(0f, backdropLeaf.getAlpha(), 0.001f);
-            assertNull(backdropLeaf.getBackground());
+            assertNotNull(backdropLeaf.getBackground());
+            assertEquals(0, backdropLeaf.getBackground().getAlpha());
             assertEquals(0f, wideBanner.getAlpha(), 0.001f);
             assertEquals(1f, art.getAlpha(), 0.001f);
             assertTrue(art.getClipToOutline());
@@ -227,6 +228,7 @@ public class SpotifyGlassChromeTest {
             assertSame(maroonBg, innerCard.getBackground());
             assertNull(innerCard.getForeground());
             assertEquals(1f, backdropLeaf.getAlpha(), 0.001f);
+            assertEquals(255, backdropLeaf.getBackground().getAlpha());
             assertEquals(1f, wideBanner.getAlpha(), 0.001f);
             assertEquals(0, miniProgress.getPaddingLeft());
             assertEquals(0, miniProgress.getPaddingRight());
