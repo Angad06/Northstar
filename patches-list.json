@@ -342,6 +342,35 @@
       "options": []
     },
     {
+      "name": "Spicy EX lyrics",
+      "description": "Adds Spicy EX animated synced lyrics, Now Playing player cards (Live Lyric Card, Theater View, Artwork Lyrics Overlay), animated Share Cards, 30+ AGSL Paper Shaders, multiple lyrics providers (LRCLIB, AMLL, QQ Music, NetEase, SpicyLyrics.org, local TTML), offline/AI readings & translation. Android Auto lyrics are not included because they require hooking a separate root/LSPosed app.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": {
+                "ARM64_V8A": 148916300
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Theme colors",
       "description": "Choose a theme, such as OLED, or your own colors in Spicetify settings. Requires Android 11 or later. Some screens and hardcoded colors keep Spotify's colors.",
       "default": true,

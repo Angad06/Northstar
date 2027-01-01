@@ -43,4 +43,8 @@ public final class InstalledPatches {
     public static boolean adaptivePlayback() {
         return false;
     }
+
+    public static boolean spicyEx() {
+        return false;
+    }
 }

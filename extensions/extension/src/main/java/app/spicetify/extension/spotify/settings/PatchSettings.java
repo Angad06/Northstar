@@ -43,6 +43,7 @@ public final class PatchSettings {
             SpotifyGlassChrome.install(context);
         }
         if (InstalledPatches.adaptivePlayback()) AdaptivePlayback.install(context);
+        if (InstalledPatches.spicyEx()) app.spicetify.extension.spotify.extensions.SpicyExBridge.install(context);
     }
 
     /** The application context Spotify's onCreate passed to {@link #initialize}, or null before then. */

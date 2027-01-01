@@ -37,3 +37,10 @@ The adapted files say so at the top.
 The Material 3 Expressive shapes (extensions/shared's ExpressiveShapes) are adapted from AndroidX's
 graphics-shapes and Material 3 libraries, Copyright 2024 The Android Open Source Project, licensed
 under the Apache License, Version 2.0. A copy of that license is in LICENSES/AndroidX-Apache-2.0.txt.
+
+- amarinne/spicy-ex (https://github.com/amarinne/spicy-ex), AGPL-3.0.
+  Because this fork integrates Spicy EX lyrics rendering, player cards, animations,
+  shaders, readings, and translation code, the combined work is distributed under
+  AGPL-3.0. See LICENSES/SpicyEX-AGPL-3.0.txt and LICENSES/SpicyEX-NOTICE.txt for
+  the full license text and upstream attributions (Spicy Lyrics, Better Lyrics,
+  kawarp, Paper Shaders, AMLL, JmdictFurigana, Lucide, OpenCC, Apache Tika, g2pM).

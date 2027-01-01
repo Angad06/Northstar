@@ -34,6 +34,7 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
     public static final String PAGE_SHARING = "sharing";
     public static final String PAGE_APPEARANCE = "appearance";
     public static final String PAGE_GLASS = "glass";
+    public static final String PAGE_SPICY_EX = "spicy_ex";
     public static final String PAGE_SERVER = "server";
     public static final String PAGE_MARKETPLACE = "marketplace";
     /** The Marketplace, opened on its Extensions tab. */
@@ -91,6 +92,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         } else if (PAGE_GLASS.equals(page)) {
             title = "Liquid Glass bar";
             buildGlass(content);
+        } else if (PAGE_SPICY_EX.equals(page)) {
+            title = "Spicy EX lyrics";
+            buildSpicyEx(content);
         } else if (PAGE_SERVER.equals(page)) {
             title = "Server files";
             buildServer(content);
@@ -207,6 +211,9 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
         any |= category(content, "encore_icon_enhance_24", "Liquid Glass bar",
                 InstalledPatches.liquidGlassNavBar() ? List.of("Liquid Glass", "Material 3 Expressive", "Garage") : List.of(),
                 PAGE_GLASS);
+        any |= category(content, "encore_icon_lyrics_24", "Spicy EX lyrics",
+                InstalledPatches.spicyEx() ? List.of("Player cards", "Animations", "Shaders", "Translation", "AI") : List.of(),
+                PAGE_SPICY_EX);
         any |= category(content, "encore_icon_folder_24", "Server files",
                 InstalledPatches.serverFiles() ? List.of("WebDAV", "Jellyfin") : List.of(), PAGE_SERVER);
         if (InstalledPatches.extensions()) {
@@ -290,6 +297,27 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
 
     private void buildGlass(LinearLayout content) {
         if (InstalledPatches.liquidGlassNavBar()) GlassSettings.build(activity, content, this::refresh);
+    }
+
+    private void buildSpicyEx(LinearLayout content) {
+        if (!InstalledPatches.spicyEx()) return;
+        content.setPadding(0, SpotifyStyle.dp(this, 8), 0, 0);
+        SpotifyStyle.categoryRow(content, "encore_icon_lyrics_24", "Open Spicy EX settings",
+                "Player cards, animations, fonts, AGSL shaders, sources, readings, translation, AI & share cards",
+                view -> app.spicetify.extension.spotify.extensions.SpicyExBridge.openSettings(activity));
+        SpotifyStyle.categoryRow(content, "encore_icon_play_24", "Open fullscreen synced lyrics",
+                "Launch the animated Spicy EX lyrics screen for the currently playing track",
+                view -> {
+                    dialog.dismiss();
+                    app.spicetify.extension.spotify.extensions.SpicyExBridge.openLyrics(activity);
+                });
+        TextView note = SpotifyStyle.body(this,
+                "All in-Spotify Spicy EX features are included (Now Playing live lyric card, theater view, "
+                        + "artwork overlay, share cards, 30+ AGSL shaders, providers, readings & AI translation). "
+                        + "Android Auto lyrics are excluded because they require hooking a separate root/LSPosed app.");
+        int pad = SpotifyStyle.dp(this, 16);
+        note.setPadding(pad, SpotifyStyle.dp(this, 12), pad, pad);
+        content.addView(note);
     }
 
     private void buildServer(LinearLayout content) {

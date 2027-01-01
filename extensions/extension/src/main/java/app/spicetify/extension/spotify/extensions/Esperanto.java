@@ -66,9 +66,12 @@ final class Esperanto {
         boolean explicit;
         /** In Liked Songs, as the app reads it from the track. */
         boolean liked;
-        /** The names of the first artist, the album and the list playing, or null when the core gives none. */
+        /** The names of the first artist, full credited artists, the album and the list playing, or null when the core gives none. */
         String artistName;
+        String fullArtistName;
         String albumName;
+        String imageUrl;
+        String extractedColor;
         String contextName;
         /** This playback's id, which a seek names so it can't move a later one, or null. */
         byte[] playbackId;
@@ -261,11 +264,39 @@ final class Esperanto {
         state.title = metadata.get("title");
         state.albumUri = metadata.get("album_uri");
         state.artistName = metadata.get("artist_name");
+        state.fullArtistName = joinArtistNames(state.artistName, metadata);
         state.albumName = metadata.get("album_title");
+        state.imageUrl = metadata.get("image_large_url");
+        state.extractedColor = metadata.get("extracted_color");
         state.explicit = "true".equals(metadata.get("is_explicit"));
         state.liked = "true".equals(metadata.get("collection.in_collection"));
         state.advertisement = "true".equals(metadata.get("is_advertisement"));
         state.episode = isEpisodeUri(state.trackUri);
+    }
+
+    private static String joinArtistNames(String primary, Map<String, String> metadata) {
+        List<String> names = new ArrayList<>();
+        if (primary != null && !primary.trim().isEmpty()) names.add(primary.trim());
+        for (int index = 1; index <= 32; index++) {
+            String extra = metadata.get("artist_name:" + index);
+            if (extra == null || extra.trim().isEmpty()) break;
+            String name = extra.trim();
+            boolean duplicate = false;
+            for (String known : names) {
+                if (known.equalsIgnoreCase(name)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) names.add(name);
+        }
+        if (names.isEmpty()) return primary;
+        StringBuilder joined = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) joined.append(", ");
+            joined.append(names.get(i));
+        }
+        return joined.toString();
     }
 
     private static void readMetadataEntry(Wire.Reader entry, Map<String, String> metadata) throws IOException {

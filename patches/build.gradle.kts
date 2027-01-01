@@ -3,12 +3,12 @@ group = "app.spicetify"
 patches {
     about {
         name = "Northstar"
-        description = "Combined Spotify customization patches for Morphe: Spicetify Android patches + southstar21 Liquid Glass & Material 3 Expressive floating navigation bar."
-        source = "https://github.com/Angad06/Northstar"
-        author = "Angad06 (Northstar)"
+        description = "Combined Spotify customization patches for Morphe: Spicetify Android patches + southstar21 Liquid Glass & Material 3 Expressive floating navigation bar + Spicy EX animated synced lyrics & player cards."
+        source = "https://github.com/lullakhau/Northstar"
+        author = "Angad06 (Northstar), amarinne (Spicy EX), lullakhau"
         contact = "na"
-        website = "https://github.com/Angad06/Northstar"
-        license = "GPLv3"
+        website = "https://github.com/lullakhau/Northstar"
+        license = "AGPLv3"
     }
 }
 
