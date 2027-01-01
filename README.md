@@ -249,7 +249,7 @@ Uninstall the patched app and reinstall Spotify from Google Play. Because stock 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.11.1](https://github.com/Angad06/Northstar/releases/tag/v1.11.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.12.0](https://github.com/Angad06/Northstar/releases/tag/v1.12.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|

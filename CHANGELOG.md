@@ -1,3 +1,18 @@
+## [1.12.0](https://github.com/Angad06/Northstar/compare/v1.11.1...v1.12.0) (2027-01-01)
+
+### ✨ New Features
+
+* integrate Spicy EX lyrics, player cards, animations, and shaders ([61761b1](https://github.com/Angad06/Northstar/commit/61761b1dba59081ef5e2b63af49e933953f9437d))
+* **spicyex:** change share card watermark to Northstar [skip ci] ([60a5935](https://github.com/Angad06/Northstar/commit/60a593583048c1defb6010df9bdde9514285223f))
+
+### 🐛 Bug Fixes
+
+* **spicyex:** default Now Playing theater off and clear canvas overlays on close [skip ci] ([eb63bb6](https://github.com/Angad06/Northstar/commit/eb63bb6573a77fee91cabe46de7ea9e6f45ab2b4))
+* **spicyex:** harden fullscreen dialog, frame loop, GPU shaders & sync upstream v1.11.1 [skip ci] ([2316205](https://github.com/Angad06/Northstar/commit/23162052d854fb9139265c70a5a7de633d2da2b7))
+* **spicyex:** mount fullscreen lyrics in-activity without Dialog and add step breadcrumbs [skip ci] ([7670a2e](https://github.com/Angad06/Northstar/commit/7670a2ea51d409dd5b41e2767d38e8ff1bf80379))
+* **spicyex:** repackage Flexbox and CircularProgressDrawable shims to avoid Spotify R8 collision [skip ci] ([c600ef4](https://github.com/Angad06/Northstar/commit/c600ef47cb982eedcfb22b593ceb6690c9ead7da))
+* **spicyex:** scale vector logo to 24dp and host fullscreen lyrics in a Dialog [skip ci] ([a401e01](https://github.com/Angad06/Northstar/commit/a401e0115359cbcd18b6c0b61000c3bf8cc6f559))
+
 ## [1.11.1](https://github.com/Angad06/Northstar/compare/v1.11.0...v1.11.1) (2027-01-01)
 
 ### 🐛 Bug Fixes
