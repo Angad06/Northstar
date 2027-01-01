@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-31T17:28:41",
-  "description": "## [1.7.0](https://github.com/Angad06/Northstar/compare/v1.6.2...v1.7.0) (2026-12-31)\n\n### ✨ New Features\n\n* add Adaptive playback patch ([c40c477](https://github.com/Angad06/Northstar/commit/c40c4776dd289c24b5c25caf2379559da4613c9f))",
-  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.7.0/patches-1.7.0.mpp",
+  "created_at": "2027-01-01T06:44:57",
+  "description": "## [1.8.0](https://github.com/Angad06/Northstar/compare/v1.7.0...v1.8.0) (2027-01-01)\n\n### ✨ New Features\n\n* add Liquid Glass everywhere for mini-player, buttons, and pills ([43fe4a9](https://github.com/Angad06/Northstar/commit/43fe4a903f48ee51addeccd5b8c4086ca546faec))",
+  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.8.0/patches-1.8.0.mpp",
   "signature_download_url": "",
-  "version": "1.7.0"
+  "version": "1.8.0"
 }
