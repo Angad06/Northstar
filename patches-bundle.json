@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T08:42:47",
-  "description": "## [1.11.1](https://github.com/Angad06/Northstar/compare/v1.11.0...v1.11.1) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* prevent playback crash and record last crash in diagnostics ([1028593](https://github.com/Angad06/Northstar/commit/1028593759ce93caa8e6c49ce19438d3ec5a63b4))",
-  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.11.1/patches-1.11.1.mpp",
+  "created_at": "2027-01-01T17:17:25",
+  "description": "## [1.12.0](https://github.com/Angad06/Northstar/compare/v1.11.1...v1.12.0) (2027-01-01)\n\n### ✨ New Features\n\n* integrate Spicy EX lyrics, player cards, animations, and shaders ([61761b1](https://github.com/Angad06/Northstar/commit/61761b1dba59081ef5e2b63af49e933953f9437d))\n* **spicyex:** change share card watermark to Northstar [skip ci] ([60a5935](https://github.com/Angad06/Northstar/commit/60a593583048c1defb6010df9bdde9514285223f))\n\n### 🐛 Bug Fixes\n\n* **spicyex:** default Now Playing theater off and clear canvas overlays on close [skip ci] ([eb63bb6](https://github.com/Angad06/Northstar/commit/eb63bb6573a77fee91cabe46de7ea9e6f45ab2b4))\n* **spicyex:** harden fullscreen dialog, frame loop, GPU shaders & sync upstream v1.11.1 [skip ci] ([2316205](https://github.com/Angad06/Northstar/commit/23162052d854fb9139265c70a5a7de633d2da2b7))\n* **spicyex:** mount fullscreen lyrics in-activity without Dialog and add step breadcrumbs [skip ci] ([7670a2e](https://github.com/Angad06/Northstar/commit/7670a2ea51d409dd5b41e2767d38e8ff1bf80379))\n* **spicyex:** repackage Flexbox and CircularProgressDrawable shims to avoid Spotify R8 collision [skip ci] ([c600ef4](https://github.com/Angad06/Northstar/commit/c600ef47cb982eedcfb22b593ceb6690c9ead7da))\n* **spicyex:** scale vector logo to 24dp and host fullscreen lyrics in a Dialog [skip ci] ([a401e01](https://github.com/Angad06/Northstar/commit/a401e0115359cbcd18b6c0b61000c3bf8cc6f559))",
+  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.12.0/patches-1.12.0.mpp",
   "signature_download_url": "",
-  "version": "1.11.1"
+  "version": "1.12.0"
 }
