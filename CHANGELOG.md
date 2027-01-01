@@ -1,3 +1,9 @@
+## [1.10.1](https://github.com/Angad06/Northstar/compare/v1.10.0...v1.10.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* style Spotify EncoreButton, PlayButtonView, SwitchCompat, chips, and fix SeekBar ([b7ae353](https://github.com/Angad06/Northstar/commit/b7ae3534fff486ebec4279e62b95c54bffcf54b4))
+
 ## [1.10.0](https://github.com/Angad06/Northstar/compare/v1.9.0...v1.10.0) (2027-01-01)
 
 ### ✨ New Features
