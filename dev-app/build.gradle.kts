@@ -2,12 +2,16 @@ plugins { id("com.android.application") version "9.1.0" }
 
 abstract class SharedExtensionSources : DefaultTask() {
     @get:InputDirectory abstract val inputDirectory: DirectoryProperty
+    @get:InputDirectory abstract val sharedMainDirectory: DirectoryProperty
+    @get:InputDirectory abstract val sharedBarDirectory: DirectoryProperty
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
     @get:Inject abstract val files: FileSystemOperations
 
     @TaskAction fun sync() {
         files.sync {
             from(inputDirectory)
+            from(sharedMainDirectory)
+            from(sharedBarDirectory)
             // Every capability reports installed, so new patches appear here without a separate stub.
             filesMatching("app/spicetify/extension/spotify/settings/InstalledPatches.java") {
                 filter { line -> line.replace("return false;", "return true;") }
@@ -18,6 +22,8 @@ abstract class SharedExtensionSources : DefaultTask() {
 }
 val sharedSources = tasks.register<SharedExtensionSources>("sharedSources") {
     inputDirectory.set(layout.projectDirectory.dir("../extensions/extension/src/main/java"))
+    sharedMainDirectory.set(layout.projectDirectory.dir("../extensions/shared/src/main/java"))
+    sharedBarDirectory.set(layout.projectDirectory.dir("../extensions/shared/src/bar/java"))
     outputDirectory.set(layout.buildDirectory.dir("generated/extension"))
 }
 
