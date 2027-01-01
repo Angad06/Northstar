@@ -148,7 +148,18 @@ public class VsyncFrameScheduler implements Choreographer.FrameCallback {
         }
 
         lastFrameNanos = frameTimeNanos;
-        listener.onFrame(deltaTimeSeconds);
+        try {
+            listener.onFrame(deltaTimeSeconds);
+        } catch (Throwable t) {
+            running = false;
+            continuous = false;
+            framePosted = false;
+            try {
+                com.eza.spicyex.xposed.platform.XpLog.log("[VsyncFrameScheduler] frame failed", t);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
 
         if (running && continuous) postFrameIfNeeded();
     }

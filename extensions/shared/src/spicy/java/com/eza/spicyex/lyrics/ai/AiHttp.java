@@ -114,9 +114,13 @@ public final class AiHttp {
             synchronized (AiHttp.class) {
                 local = client;
                 if (local == null) {
-                    local = new OkHttpClient.Builder()
-                            // Happy Eyeballs: race IPv4/IPv6 instead of trying routes in order.
-                            .fastFallback(true)
+                    OkHttpClient.Builder builder = new OkHttpClient.Builder();
+                    try {
+                        // Happy Eyeballs: race IPv4/IPv6 instead of trying routes in order.
+                        builder.fastFallback(true);
+                    } catch (Throwable ignored) {
+                    }
+                    local = builder
                             .followRedirects(false)
                             .followSslRedirects(false)
                             .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)

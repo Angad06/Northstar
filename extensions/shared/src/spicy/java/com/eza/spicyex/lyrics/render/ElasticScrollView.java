@@ -174,19 +174,32 @@ public class ElasticScrollView extends ScrollView {
         return Math.max(0, Math.min(h / 2, extent));
     }
 
+    private boolean backdropBlurFailed;
+
     /** Sharp content between the bands, the progressive blur inside them. */
     private void drawWithBackdropBlur(android.graphics.Canvas canvas, int w, int h, int top) {
-        if (backdropBlur == null || !backdropBlur.fits(w, h, backdropTop, backdropBottom)) {
-            releaseBackdropBlur();
-            backdropBlur = new EdgeBlurRenderer(w, h, backdropTop, backdropBottom,
-                    getResources().getDisplayMetrics().density);
+        if (backdropBlurFailed) {
+            super.draw(canvas);
+            return;
         }
-        int center = canvas.save();
-        canvas.clipRect(0, top + backdropTop, w, top + h - backdropBottom);
-        super.draw(canvas);
-        canvas.restoreToCount(center);
-        backdropBlur.draw(canvas, top, backdropTopScale, backdropBottomScale,
-                content -> ElasticScrollView.super.draw(content));
+        try {
+            if (backdropBlur == null || !backdropBlur.fits(w, h, backdropTop, backdropBottom)) {
+                releaseBackdropBlur();
+                backdropBlur = new EdgeBlurRenderer(w, h, backdropTop, backdropBottom,
+                        getResources().getDisplayMetrics().density);
+            }
+            int center = canvas.save();
+            canvas.clipRect(0, top + backdropTop, w, top + h - backdropBottom);
+            super.draw(canvas);
+            canvas.restoreToCount(center);
+            backdropBlur.draw(canvas, top, backdropTopScale, backdropBottomScale,
+                    content -> ElasticScrollView.super.draw(content));
+        } catch (Throwable t) {
+            backdropBlurFailed = true;
+            releaseBackdropBlur();
+            com.eza.spicyex.xposed.platform.XpLog.log("[ElasticScrollView] backdrop blur disabled", t);
+            super.draw(canvas);
+        }
     }
 
     private int edgeFadeTopClear;

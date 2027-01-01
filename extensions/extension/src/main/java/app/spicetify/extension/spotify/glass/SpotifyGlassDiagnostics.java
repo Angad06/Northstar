@@ -22,8 +22,30 @@ public final class SpotifyGlassDiagnostics {
     private static volatile String miniTree = "";
     private static volatile String viewTree = "";
     private static volatile String lastError = "";
+    private static volatile String lastCrash = "";
+    private static volatile boolean crashHandlerInstalled;
 
     private SpotifyGlassDiagnostics() {}
+
+    static void installCrashRecorder(android.content.Context context) {
+        if (context == null) return;
+        android.content.Context app = context.getApplicationContext();
+        android.content.SharedPreferences prefs = app.getSharedPreferences(HexaGunGlassConfig.PREFS_NAME, android.content.Context.MODE_PRIVATE);
+        lastCrash = prefs.getString("last_glass_crash", "");
+        if (crashHandlerInstalled) return;
+        crashHandlerInstalled = true;
+        Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            try {
+                StringWriter sw = new StringWriter();
+                throwable.printStackTrace(new PrintWriter(sw));
+                String text = sw.toString();
+                if (text.length() > 1400) text = text.substring(0, 1400) + "...";
+                prefs.edit().putString("last_glass_crash", text).commit();
+            } catch (Throwable ignored) {}
+            if (prev != null) prev.uncaughtException(thread, throwable);
+        });
+    }
 
     static void setState(String value) {
         state = value == null ? "" : value;
@@ -90,6 +112,9 @@ public final class SpotifyGlassDiagnostics {
         sb.append("nav_bar: ").append(navBarInfo).append('\n');
         sb.append("Tabs: ").append(tabsInfo).append('\n');
         sb.append("Chrome: ").append(chromeInfo);
+        if (!lastCrash.isEmpty()) {
+            sb.append("\nLast crash:\n").append(lastCrash);
+        }
         if (!lastError.isEmpty()) {
             sb.append("\nLast error:\n").append(lastError);
         }

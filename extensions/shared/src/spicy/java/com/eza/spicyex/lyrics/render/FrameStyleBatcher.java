@@ -189,22 +189,25 @@ public final class FrameStyleBatcher {
 
     private void applyBlurEffectImmediate(View view, float blurPx) {
         if (view == null || Build.VERSION.SDK_INT < 31) return;
-        if (view instanceof BlurredRowLayout) {
-            // Blur baked into the row's own cached layer instead of re-applied every frame.
-            ((BlurredRowLayout) view).setContentBlur(blurPx <= 0.05f ? 0f : blurPx * density);
-            return;
-        }
-        if (blurPx <= 0.05f) {
-            view.setRenderEffect(null);
-            if (view.getLayerType() != View.LAYER_TYPE_NONE) view.setLayerType(View.LAYER_TYPE_NONE, null);
-        } else {
-            float radius = blurPx * density;
-            // DECAL: outside the row is transparent. CLAMP stretched the layer's edge pixels
-            // outward, which smeared glyph outlines into streaks at the row bounds.
-            view.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.DECAL));
-            if (view.getLayerType() != View.LAYER_TYPE_HARDWARE) {
-                view.setLayerType(View.LAYER_TYPE_HARDWARE, blurredRowPaint());
+        try {
+            if (view instanceof BlurredRowLayout) {
+                // Blur baked into the row's own cached layer instead of re-applied every frame.
+                ((BlurredRowLayout) view).setContentBlur(blurPx <= 0.05f ? 0f : blurPx * density);
+                return;
             }
+            if (blurPx <= 0.05f) {
+                view.setRenderEffect(null);
+                if (view.getLayerType() != View.LAYER_TYPE_NONE) view.setLayerType(View.LAYER_TYPE_NONE, null);
+            } else {
+                float radius = blurPx * density;
+                // DECAL: outside the row is transparent. CLAMP stretched the layer's edge pixels
+                // outward, which smeared glyph outlines into streaks at the row bounds.
+                view.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.DECAL));
+                if (view.getLayerType() != View.LAYER_TYPE_HARDWARE) {
+                    view.setLayerType(View.LAYER_TYPE_HARDWARE, blurredRowPaint());
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 

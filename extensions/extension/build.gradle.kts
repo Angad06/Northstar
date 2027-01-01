@@ -7,6 +7,9 @@ android {
     defaultConfig.minSdk = 24
     testOptions.unitTests.isIncludeAndroidResources = true
     testOptions.unitTests.isReturnDefaultValues = true
+    testOptions.unitTests.all {
+        it.maxHeapSize = "1g"
+    }
 
     lint {
         abortOnError = false

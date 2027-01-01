@@ -185,3 +185,24 @@ The upstream copyright and license are retained in the skill's
 [LICENSE](.agents/skills/apk-reverse/LICENSE). The imported files are unchanged;
 `UPSTREAM.json` records their provenance. This development tool is separate
 from the patch bundle and Android extension.
+
+## HexaGun Liquid Glass
+
+`HexaGunOptics.java`, `HexaGunGlassConfig.java`, `HexaGunGlassDrawable.java`,
+and the widget styling in `SpotifyGlassWidgets.java` port the Liquid Glass
+engine, optics, configuration defaults, and component styling from
+[lullakhau/HexaGun](https://github.com/lullakhau/HexaGun) (GPL-3.0):
+
+- Optical bevel slope, directional specular lobes, prismatic corner fringe,
+  tinted-glass medium, and vibrancy curve derive from `LiquidGlassOptics.kt`
+  (original equations from
+  [QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android), MIT).
+- AGSL `RoundedRectRefractionWithDispersion` shader and `LiquidToggle` /
+  `LiquidSlider` styling derive from
+  [Kyant0/backdrop](https://github.com/Kyant0/backdrop) /
+  [Kyant0/AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)
+  (Apache-2.0).
+- Press feel reference from
+  [sdegenaar/liquid_glass_widgets](https://github.com/sdegenaar/liquid_glass_widgets)
+  (MIT).
+

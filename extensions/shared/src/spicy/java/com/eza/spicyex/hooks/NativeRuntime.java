@@ -24,14 +24,23 @@ public final class NativeRuntime {
     private static final int HTTP_READ_TIMEOUT_SECONDS = 15;
     private static final int HTTP_WRITE_TIMEOUT_SECONDS = 10;
 
-    public static final OkHttpClient HTTP = new OkHttpClient.Builder()
+    public static final OkHttpClient HTTP = buildHttpClient();
+
+    private static OkHttpClient buildHttpClient() {
+        OkHttpClient.Builder builder = new OkHttpClient.Builder();
+        try {
             // Happy Eyeballs: race IPv4/IPv6 instead of trying routes in order, so a
             // blackholed route costs the fallback delay rather than a full timeout.
-            .fastFallback(true)
-            .connectTimeout(HTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(HTTP_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .writeTimeout(HTTP_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .build();
+            builder.fastFallback(true);
+        } catch (Throwable ignored) {
+            // Host APK may expose an OkHttp 4.x class without fastFallback().
+        }
+        return builder
+                .connectTimeout(HTTP_CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(HTTP_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .writeTimeout(HTTP_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build();
+    }
     static final java.util.concurrent.ScheduledThreadPoolExecutor LYRICS_IO = new java.util.concurrent.ScheduledThreadPoolExecutor(2);
     static {
         LYRICS_IO.setRemoveOnCancelPolicy(true);

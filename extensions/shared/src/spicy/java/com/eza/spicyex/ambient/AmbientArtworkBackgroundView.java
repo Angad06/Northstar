@@ -386,7 +386,10 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
                                    int width, int height, float pixelRatio) {
         PaperShaderBinding.applyGlobals(target, spec, width, height, pixelRatio, elapsedSeconds);
         if (!spec.usesImageTexture || !hasOriginal()) {
-            target.setFloatUniform("u_imageAspectRatio", 1f);
+            try {
+                target.setFloatUniform("u_imageAspectRatio", 1f);
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -822,14 +825,19 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
         enabled = false;
         clearCrossfade();
         schedule();
-        if (usesArtworkTexture()) {
-            paint.setShader(null);
-            Shader blank = new LinearGradient(0,0,1,1,Color.TRANSPARENT,Color.TRANSPARENT,Shader.TileMode.CLAMP);
-            if (effect == AmbientShaderEffect.KAWARP) {
-                shader.setInputShader("image", blank);
-            } else if (paperSpec != null) {
-                shader.setInputShader("u_image", blank);
+        try {
+            if (usesArtworkTexture()) {
+                paint.setShader(null);
+                Shader blank = new LinearGradient(0,0,1,1,Color.TRANSPARENT,Color.TRANSPARENT,Shader.TileMode.CLAMP);
+                if (shader != null) {
+                    if (effect == AmbientShaderEffect.KAWARP) {
+                        shader.setInputShader("image", blank);
+                    } else if (paperSpec != null) {
+                        shader.setInputShader("u_image", blank);
+                    }
+                }
             }
+        } catch (Throwable ignored) {
         }
         synchronized (stateLock) {
             texture = null;
@@ -858,25 +866,33 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
         }
         long durMs = com.eza.spicyex.ui.Motion.dur((int) baseDurationMs);
         if (durMs <= 0L) return;
-        if (outgoingNode == null) {
-            outgoingNode = new RenderNode("ambientOutgoing");
-            outgoingNode.setUseCompositingLayer(true, null);
+        try {
+            if (outgoingNode == null) {
+                outgoingNode = new RenderNode("ambientOutgoing");
+                outgoingNode.setUseCompositingLayer(true, null);
+            }
+            applyLayerBlur(outgoingNode, effect);
+            outgoingWidth = lowWidth;
+            outgoingHeight = lowHOrFallback(lowHeight);
+            outgoingNode.setPosition(0, 0, outgoingWidth, outgoingHeight);
+            outgoingShader = shader;
+            outgoingTexture = isPaper(effect) ? originalTexture : texture;
+            if (outgoingPaint == null) outgoingPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+            outgoingPaint.setShader(outgoingShader);
+            RecordingCanvas recording = outgoingNode.beginRecording();
+            recording.drawRect(0, 0, lowWidth, lowHeight, outgoingPaint);
+            outgoingNode.endRecording();
+            outgoingNode.setAlpha(1f);
+            if (crossfade.begin(System.nanoTime(), durMs)) {
+                crossfadeState.onCaptured();
+            }
+        } catch (Throwable t) {
+            clearCrossfade();
         }
-        applyLayerBlur(outgoingNode, effect);
-        outgoingWidth = lowWidth;
-        outgoingHeight = lowHeight;
-        outgoingNode.setPosition(0, 0, outgoingWidth, outgoingHeight);
-        outgoingShader = shader;
-        outgoingTexture = isPaper(effect) ? originalTexture : texture;
-        if (outgoingPaint == null) outgoingPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
-        outgoingPaint.setShader(outgoingShader);
-        RecordingCanvas recording = outgoingNode.beginRecording();
-        recording.drawRect(0, 0, lowWidth, lowHeight, outgoingPaint);
-        outgoingNode.endRecording();
-        outgoingNode.setAlpha(1f);
-        if (crossfade.begin(System.nanoTime(), durMs)) {
-            crossfadeState.onCaptured();
-        }
+    }
+
+    private static int lowHOrFallback(int h) {
+        return Math.max(1, h);
     }
 
     private void clearCrossfade() {
@@ -890,10 +906,13 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
 
     private void applyLayerBlur(RenderNode node, AmbientShaderEffect candidate) {
         if (node == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
-        float baseRadius = TexturedGradientShader.usesFrostedBlur(candidate) ? 4.4f : 3.2f;
-        float radius = Math.max(1.5f, baseRadius * renderScale / DEFAULT_RENDER_SCALE);
-        node.setRenderEffect(RenderEffect.createBlurEffect(
-                radius, radius, Shader.TileMode.CLAMP));
+        try {
+            float baseRadius = TexturedGradientShader.usesFrostedBlur(candidate) ? 4.4f : 3.2f;
+            float radius = Math.max(1.5f, baseRadius * renderScale / DEFAULT_RENDER_SCALE);
+            node.setRenderEffect(RenderEffect.createBlurEffect(
+                    radius, radius, Shader.TileMode.CLAMP));
+        } catch (Throwable ignored) {
+        }
     }
 
     private boolean motionRunning() {
@@ -1018,35 +1037,42 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
         int lowH = Math.max(1, Math.round(h * renderScale));
         lowWidth = lowW;
         lowHeight = lowH;
-        // Uniform tracks the offscreen surface's own size, not the view's - the shader's uv
-        // mapping (p / resolution) only needs to span 0..1 across whatever it's drawn onto.
-        if (isPaper(effect) && paperSpec != null) {
-            PaperShaderBinding.applyGlobals(shader, paperSpec, lowW, lowH,
-                    livePixelRatio(), elapsedSeconds);
-        } else {
-            shader.setFloatUniform("resolution", lowW, lowH);
-        }
-        if (offscreenNode == null) {
-            offscreenNode = new RenderNode("ambientArtwork");
-            // The compositing layer is what makes this node an actual lowW x lowH surface. Without
-            // it, drawRenderNode just replays the rect under the parent's scale, so the shader ran
-            // per full-resolution screen pixel on every frame the lyrics above it redrew. With it,
-            // the shader runs only when onDraw re-records (the ~20fps tick); other frames reuse
-            // the layer texture, bilinear-upscaled.
-            offscreenNode.setUseCompositingLayer(true, null);
-        }
-        // Soften the low-resolution layer before it is upscaled. Unblurred, its warp edges and
-        // dither stair-step and shimmer once magnified (the background "crawled"), while the
-        // blurred lyric rows over it are smooth; a small blur at layer scale gives both the same
-        // soft texture. Cheap: it runs on the small layer, and only when the layer is redrawn.
-        applyLayerBlur(offscreenNode, effect);
-        offscreenNode.setPosition(0, 0, lowW, lowH);
-        clearCrossfade();
-        if (outgoingNode != null) {
-            applyLayerBlur(outgoingNode, effect);
-            outgoingWidth = lowW;
-            outgoingHeight = lowH;
-            outgoingNode.setPosition(0, 0, lowW, lowH);
+        try {
+            // Uniform tracks the offscreen surface's own size, not the view's - the shader's uv
+            // mapping (p / resolution) only needs to span 0..1 across whatever it's drawn onto.
+            if (shader != null) {
+                if (isPaper(effect) && paperSpec != null) {
+                    PaperShaderBinding.applyGlobals(shader, paperSpec, lowW, lowH,
+                            livePixelRatio(), elapsedSeconds);
+                } else {
+                    shader.setFloatUniform("resolution", lowW, lowH);
+                }
+            }
+            if (offscreenNode == null) {
+                offscreenNode = new RenderNode("ambientArtwork");
+                // The compositing layer is what makes this node an actual lowW x lowH surface. Without
+                // it, drawRenderNode just replays the rect under the parent's scale, so the shader ran
+                // per full-resolution screen pixel on every frame the lyrics above it redrew. With it,
+                // the shader runs only when onDraw re-records (the ~20fps tick); other frames reuse
+                // the layer texture, bilinear-upscaled.
+                offscreenNode.setUseCompositingLayer(true, null);
+            }
+            // Soften the low-resolution layer before it is upscaled. Unblurred, its warp edges and
+            // dither stair-step and shimmer once magnified (the background "crawled"), while the
+            // blurred lyric rows over it are smooth; a small blur at layer scale gives both the same
+            // soft texture. Cheap: it runs on the small layer, and only when the layer is redrawn.
+            applyLayerBlur(offscreenNode, effect);
+            offscreenNode.setPosition(0, 0, lowW, lowH);
+            clearCrossfade();
+            if (outgoingNode != null) {
+                applyLayerBlur(outgoingNode, effect);
+                outgoingWidth = lowW;
+                outgoingHeight = lowH;
+                outgoingNode.setPosition(0, 0, lowW, lowH);
+            }
+        } catch (Throwable t) {
+            offscreenNode = null;
+            XpLog.log(TAG + " onSizeChanged shader setup failed", t);
         }
         updateFallback();
     }
@@ -1055,45 +1081,51 @@ public final class AmbientArtworkBackgroundView extends View implements AmbientB
                 colorA,colorB,Shader.TileMode.CLAMP));
     }
     protected void onDraw(Canvas canvas) {
-        long nowNanos = System.nanoTime();
-        boolean transitionChanged = meshTransition.advance(nowNanos);
-        if (usesMeshTransition(effect)) {
-            shader.setFloatUniform("u_phase", meshTransition.phase());
-            shader.setFloatUniform("u_motion", effectiveMotionSpeed());
-            if (transitionChanged) applyMeshPalette(shader);
-        }
-        if (renderable()) {
-            if (isPaper(effect) && paperSpec != null) {
-                shader.setFloatUniform("u_time", PaperShaderBinding.paperTime(paperSpec, elapsedSeconds));
-            } else {
-                shader.setFloatUniform("time", (float) elapsedSeconds);
+        try {
+            long nowNanos = System.nanoTime();
+            boolean transitionChanged = meshTransition.advance(nowNanos);
+            if (shader != null && usesMeshTransition(effect)) {
+                shader.setFloatUniform("u_phase", meshTransition.phase());
+                shader.setFloatUniform("u_motion", effectiveMotionSpeed());
+                if (transitionChanged) applyMeshPalette(shader);
             }
-            if (offscreenNode != null && canvas.isHardwareAccelerated()) {
-                int lowW = offscreenNode.getWidth(), lowH = offscreenNode.getHeight();
-                RecordingCanvas recording = offscreenNode.beginRecording();
-                recording.drawRect(0, 0, lowW, lowH, paint);
-                offscreenNode.endRecording();
-                canvas.save();
-                canvas.scale(getWidth() / (float) lowW, getHeight() / (float) lowH);
-                canvas.drawRenderNode(offscreenNode);
-                canvas.restore();
-                if (crossfade.active() && outgoingNode != null && outgoingNode.hasDisplayList()) {
-                    float outAlpha = crossfade.outgoingAlpha(nowNanos);
-                    if (outAlpha > 0.001f) {
-                        outgoingNode.setAlpha(outAlpha);
-                        canvas.save();
-                        canvas.scale(getWidth() / (float) Math.max(1, outgoingWidth),
-                                getHeight() / (float) Math.max(1, outgoingHeight));
-                        canvas.drawRenderNode(outgoingNode);
-                        canvas.restore();
-                        crossfadeState.onCrossfadeFrameDrawn();
-                    } else {
-                        clearCrossfade();
-                    }
+            if (shader != null && renderable()) {
+                if (isPaper(effect) && paperSpec != null) {
+                    shader.setFloatUniform("u_time", PaperShaderBinding.paperTime(paperSpec, elapsedSeconds));
+                } else {
+                    shader.setFloatUniform("time", (float) elapsedSeconds);
                 }
-                return;
+                if (offscreenNode != null && canvas.isHardwareAccelerated()) {
+                    int lowW = Math.max(1, offscreenNode.getWidth());
+                    int lowH = Math.max(1, offscreenNode.getHeight());
+                    RecordingCanvas recording = offscreenNode.beginRecording();
+                    recording.drawRect(0, 0, lowW, lowH, paint);
+                    offscreenNode.endRecording();
+                    canvas.save();
+                    canvas.scale(getWidth() / (float) lowW, getHeight() / (float) lowH);
+                    canvas.drawRenderNode(offscreenNode);
+                    canvas.restore();
+                    if (crossfade.active() && outgoingNode != null && outgoingNode.hasDisplayList()) {
+                        float outAlpha = crossfade.outgoingAlpha(nowNanos);
+                        if (outAlpha > 0.001f) {
+                            outgoingNode.setAlpha(outAlpha);
+                            canvas.save();
+                            canvas.scale(getWidth() / (float) Math.max(1, outgoingWidth),
+                                    getHeight() / (float) Math.max(1, outgoingHeight));
+                            canvas.drawRenderNode(outgoingNode);
+                            canvas.restore();
+                            crossfadeState.onCrossfadeFrameDrawn();
+                        } else {
+                            clearCrossfade();
+                        }
+                    }
+                    return;
+                }
             }
+            canvas.drawRect(0,0,getWidth(),getHeight(),(shader != null && renderable()) ? paint : fallback);
+        } catch (Throwable t) {
+            XpLog.log(TAG + " onDraw fallback after shader error", t);
+            canvas.drawRect(0, 0, getWidth(), getHeight(), fallback);
         }
-        canvas.drawRect(0,0,getWidth(),getHeight(),renderable() ? paint : fallback);
     }
 }

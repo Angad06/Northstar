@@ -70,12 +70,12 @@ Brings southstar21's signature floating navigation bar straight to Spotify, deep
 - **Full Garage live editor** — tune the look in real time right inside Spotify, preview changes on the stage, and export/import shareable look codes (`SS21-S...`).
 - **Match Spicetify theme** — automatically tints the floating bar's surface, text, and badges from your active Spicetify theme colors.
 - **Spotify `9.2.4.2644` virtual slot bar** — Spotify's `navigation_bar` uses `MainLayoutContentContainerView -> yg4` with no child Android Views. Northstar automatically activates a slot-mapped virtual bar (**4 tabs** when Premium is hidden, **5 tabs** when shown) and forwards RTL-aware touch taps directly into `yg4`.
-- **Liquid Glass everywhere (southstar21 widgets across Spotify & settings)** — powered directly by southstar21's `GlassyCapsule`, `GlassKnob` lens design, and `Fluid.PillSlider`:
-  - **Mini-player bar**: floating rounded Liquid Glass card with live `RenderNode` backdrop blur (Android 12+), AGSL edge refraction (Android 13+), cleared opaque/gradient album-colored wrappers, cleanly rounded inner album art (no sliced corners!), and configurable blur/radius sliders.
-  - **Buttons, pills & chips**: frosted `GlassyCapsule` styling for Back (`←`), Menu (`⋮`), playlist pills (`+ Add`, `Video`, `Edit`), Home filter chips (`All`, `Music`, `Podcasts`, `Audiobooks`), plus glossy rim overlays on accent & white Play/Pause circles.
-  - **Sliders & switches**: iOS 26 glass lens thumbs (`GlassKnob`-inspired) and frosted tracks on Spotify `SeekBar` scrubbers & `Switch` toggles — and across every Spicetify settings page.
-  - **Live controls**: toggle **Liquid Glass everywhere**, **Mini-player bar**, **Buttons, pills & chips**, and **Sliders & switches**, or dial **Glass intensity**, **Mini-player blur**, and **Mini-player corners** with live southstar21 `Fluid.PillSlider` sliders in **Spicetify → Liquid Glass bar**.
-- **Built-in Diagnostics** — live view-tree readout for the nav bar, mini-player (`Mini tree:`), and Liquid Glass chrome (`Chrome:`) with one-tap **Copy diagnostics** and **Re-scan glass elements**.
+- **HexaGun Liquid Glass everywhere** — powered by a Java port of **[lullakhau/HexaGun](https://github.com/lullakhau/HexaGun)**'s unified Liquid Glass engine (`HexaGunOptics`, `HexaGunGlassConfig`, `HexaGunGlassDrawable`):
+  - **Mini-player bar**: floating rounded Liquid Glass card with live `RenderNode` backdrop blur (Android 12+), HexaGun vibrancy curve, AGSL `RoundedRectRefraction` shader (Android 13+, optional 7-tap chromatic dispersion), physical tinted-glass medium film, dual symmetric specular lobes, cleared opaque/gradient album wrappers, and cleanly rounded inner album art (`10dp`).
+  - **Buttons, pills & chips**: frosted `HexaGunGlassDrawable` capsules for Back (`←`), Menu (`⋮`), playlist pills (`+ Add`, `Video`, `Edit`), Home filter chips (`All`, `Music`, `Podcasts`, `Audiobooks`), plus optical bevel rim overlays on accent & white Play/Pause circles.
+  - **Sliders & switches**: HexaGun `LiquidSlider` / `GlassProgressBar` (`22dp` → `36dp` clear lens thumb, `9dp` rounded track) and `LiquidToggle` (`64×28dp` pill track, `40×24dp` → `48×30dp` refractive meniscus lens thumb) on Spotify `SeekBar` scrubbers, `Switch` toggles, and Spicetify settings buttons.
+  - **HexaGun Glass settings (`Spicetify → Liquid Glass bar`)**: segmented **Fastest / Balanced / Quality** selector, **iOS 27 glass**, **Frost**, and **Chromatic dispersion** toggles, plus live **Colour** (`0–100%`, default `70%`), **Frost** (`0–24 dp`, default `4 dp`), **Film** (`0–80%`, default `29%`), and **Mini-player corners** (`14–32 dp`, default `24 dp`) sliders.
+- **Built-in Diagnostics** — live view-tree readout for the nav bar, mini-player (`Mini tree:`), and active HexaGun recipe/chrome (`Chrome:`) with one-tap **Copy diagnostics** and **Re-scan glass elements**.
 
 ### Patch options (configurable in Morphe Manager)
 
@@ -249,7 +249,7 @@ Uninstall the patched app and reinstall Spotify from Google Play. Because stock 
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.9.0](https://github.com/Angad06/Northstar/releases/tag/v1.9.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.11.1](https://github.com/Angad06/Northstar/releases/tag/v1.11.1)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**11 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -274,6 +274,7 @@ The compiled bundle is output to `patches/build/libs/patches-*.mpp` and can be l
 - Combined work distributed under **[AGPL-3.0](LICENSES/SpicyEX-AGPL-3.0.txt)** (due to Spicy EX integration) with upstream **[GPL-3.0](LICENSE)** and **[NOTICE](NOTICE)** retained (including Morphe's Section 7c name notice).
 - Built from **[MorpheApp/morphe-patches-template](https://github.com/MorpheApp/morphe-patches-template)**.
 - Combines **[spicetify/morphe-patches](https://github.com/spicetify/morphe-patches)** (GPL-3.0), **[southstar21dev/southstar21-patches](https://github.com/southstar21dev/southstar21-patches)** (GPL-3.0), and **[amarinne/spicy-ex](https://github.com/amarinne/spicy-ex)** (AGPL-3.0 — see [LICENSES/SpicyEX-NOTICE.txt](LICENSES/SpicyEX-NOTICE.txt) for Paper Shaders, OpenCC, Lucide, AMLL, Spicy Lyrics, and model attributions).
-- Liquid Glass lens shader and drop physics adapted from **[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)** by Kyant (Apache-2.0 — see [LICENSES/AndroidLiquidGlass-Apache-2.0.txt](LICENSES/AndroidLiquidGlass-Apache-2.0.txt)).
+- Unified Liquid Glass engine, optics, sliders, toggles, and material controls ported from **[lullakhau/HexaGun](https://github.com/lullakhau/HexaGun)** (GPL-3.0), with optical bevel/specular equations from **[QWEA0/Liquid-Glass-Android](https://github.com/QWEA0/Liquid-Glass-Android)** (MIT).
+- Liquid Glass lens shader and drop physics adapted from **[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass)** / **[backdrop](https://github.com/Kyant0/backdrop)** by Kyant (Apache-2.0 — see [LICENSES/AndroidLiquidGlass-Apache-2.0.txt](LICENSES/AndroidLiquidGlass-Apache-2.0.txt)).
 - Material 3 Expressive shapes adapted from **AndroidX** (Apache-2.0 — see [LICENSES/AndroidX-Apache-2.0.txt](LICENSES/AndroidX-Apache-2.0.txt)).
 - See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for additional upstream acknowledgments.

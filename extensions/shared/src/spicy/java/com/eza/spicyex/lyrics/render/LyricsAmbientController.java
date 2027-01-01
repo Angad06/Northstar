@@ -429,10 +429,10 @@ public final class LyricsAmbientController {
                 final int[] fields = MeshGradientDrawable.extractPalette(art, PALETTE_COLOR_COUNT);
                 if (fields == null || fields.length == 0) return;
                 main.post(() -> acceptArtworkPalette(fields, imageId, trackUri, task));
-            } catch (Exception e) {
-                XpLog.log(TAG + " artwork palette unavailable: " + e.getClass().getSimpleName());
+            } catch (Throwable t) {
+                XpLog.log(TAG + " artwork palette unavailable: " + t.getClass().getSimpleName(), t);
             } finally {
-                art.recycle();
+                try { art.recycle(); } catch (Throwable ignored) {}
                 main.post(() -> {
                     if (task == paletteTaskGeneration) {
                         paletteWork = null;
@@ -600,11 +600,13 @@ public final class LyricsAmbientController {
                         XpLog.log(TAG + " artwork source=" + (fromMetadata ? "spotify_metadata" : "cdn"));
                     }
                 });
-            } catch (Exception e) {
-                XpLog.log(TAG + " artwork unavailable: " + e.getClass().getSimpleName());
+            } catch (Throwable t) {
+                XpLog.log(TAG + " artwork unavailable: " + t.getClass().getSimpleName(), t);
             } finally {
-                local.recycle();
-                if (prepared != null) prepared.recycle();
+                try { local.recycle(); } catch (Throwable ignored) {}
+                if (prepared != null) {
+                    try { prepared.recycle(); } catch (Throwable ignored) {}
+                }
                 main.post(() -> {
                     if (generation == artGeneration) {
                         inFlightArtImageId = "";

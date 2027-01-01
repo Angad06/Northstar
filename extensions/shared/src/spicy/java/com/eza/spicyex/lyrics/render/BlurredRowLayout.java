@@ -158,54 +158,59 @@ public class BlurredRowLayout extends LinearLayout {
             ((RecordingCanvas) canvas).drawRenderNode(cache);
             return;
         }
-        // Gaussian reach: sigma ~ 0.577r + 0.5, visible to ~3 sigma. Only grows, so the content
-        // recording is reused while a blur eases down.
-        int outset = Math.max(recordedOutset, (int) Math.ceil(radius * 1.8f) + 2);
-        boolean contentChanged = false;
-        if (contentDirty || outset != recordedOutset || !content.hasDisplayList()) {
-            content.setPosition(0, 0, width + 2 * outset, height + 2 * outset);
-            RecordingCanvas c = content.beginRecording();
-            try {
-                c.translate(outset, outset);
-                super.dispatchDraw(c);
-            } finally {
-                content.endRecording();
+        try {
+            // Gaussian reach: sigma ~ 0.577r + 0.5, visible to ~3 sigma. Only grows, so the content
+            // recording is reused while a blur eases down.
+            int outset = Math.max(recordedOutset, (int) Math.ceil(radius * 1.8f) + 2);
+            boolean contentChanged = false;
+            if (contentDirty || outset != recordedOutset || !content.hasDisplayList()) {
+                content.setPosition(0, 0, width + 2 * outset, height + 2 * outset);
+                RecordingCanvas c = content.beginRecording();
+                try {
+                    c.translate(outset, outset);
+                    super.dispatchDraw(c);
+                } finally {
+                    content.endRecording();
+                }
+                contentDirty = false;
+                recordedOutset = outset;
+                contentChanged = true;
             }
-            contentDirty = false;
-            recordedOutset = outset;
-            contentChanged = true;
+            int scale = downscaleFor(radius);
+            if (contentChanged || radius != recordedRadius || scale != recordedScale || !cache.hasDisplayList()) {
+                // DECAL: outside the content is transparent. CLAMP stretched the edge pixels outward,
+                // which smeared glyph outlines into streaks at the row bounds.
+                effect.setRenderEffect(RenderEffect.createBlurEffect(
+                        radius / scale, radius / scale, Shader.TileMode.DECAL));
+                int smallW = (int) Math.ceil((width + 2f * outset) / scale);
+                int smallH = (int) Math.ceil((height + 2f * outset) / scale);
+                effect.setPosition(0, 0, smallW, smallH);
+                RecordingCanvas e = effect.beginRecording();
+                try {
+                    e.scale(1f / scale, 1f / scale);
+                    e.drawRenderNode(content);
+                } finally {
+                    effect.endRecording();
+                }
+                // The small layer, scaled back up to cover the row (plus outset) when composited.
+                cache.setPosition(-outset, -outset, -outset + smallW, -outset + smallH);
+                cache.setScaleX(scale);
+                cache.setScaleY(scale);
+                RecordingCanvas c = cache.beginRecording();
+                try {
+                    c.drawRenderNode(effect);
+                } finally {
+                    cache.endRecording();
+                }
+                recordedRadius = radius;
+                recordedScale = scale;
+                lastBlurRenderMs = now;
+            }
+            ((RecordingCanvas) canvas).drawRenderNode(cache);
+        } catch (Throwable t) {
+            releaseLayers();
+            super.dispatchDraw(canvas);
         }
-        int scale = downscaleFor(radius);
-        if (contentChanged || radius != recordedRadius || scale != recordedScale || !cache.hasDisplayList()) {
-            // DECAL: outside the content is transparent. CLAMP stretched the edge pixels outward,
-            // which smeared glyph outlines into streaks at the row bounds.
-            effect.setRenderEffect(RenderEffect.createBlurEffect(
-                    radius / scale, radius / scale, Shader.TileMode.DECAL));
-            int smallW = (int) Math.ceil((width + 2f * outset) / scale);
-            int smallH = (int) Math.ceil((height + 2f * outset) / scale);
-            effect.setPosition(0, 0, smallW, smallH);
-            RecordingCanvas e = effect.beginRecording();
-            try {
-                e.scale(1f / scale, 1f / scale);
-                e.drawRenderNode(content);
-            } finally {
-                effect.endRecording();
-            }
-            // The small layer, scaled back up to cover the row (plus outset) when composited.
-            cache.setPosition(-outset, -outset, -outset + smallW, -outset + smallH);
-            cache.setScaleX(scale);
-            cache.setScaleY(scale);
-            RecordingCanvas c = cache.beginRecording();
-            try {
-                c.drawRenderNode(effect);
-            } finally {
-                cache.endRecording();
-            }
-            recordedRadius = radius;
-            recordedScale = scale;
-            lastBlurRenderMs = now;
-        }
-        ((RecordingCanvas) canvas).drawRenderNode(cache);
     }
 
     // Anything that changes what the children draw, where, or whether: the content recording is

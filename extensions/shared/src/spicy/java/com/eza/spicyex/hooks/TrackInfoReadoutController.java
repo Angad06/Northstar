@@ -1749,42 +1749,56 @@ final class TrackInfoReadoutController {
         artworkPending = true;
         artMissing = true;
         artworkTask = ART_WORKER.submit(() -> {
-            Bitmap small = prepareArtwork(imageId, uri, smallSize, false, needSmall, radiusPx);
-            Bitmap side = prepareArtwork(imageId, uri, sideSize, true, needSide, radiusPx);
-            Bitmap column = prepareArtwork(imageId, uri, columnSize, true, needColumn, radiusPx);
+            Bitmap small = null;
+            Bitmap side = null;
+            Bitmap column = null;
+            try {
+                small = prepareArtwork(imageId, uri, smallSize, false, needSmall, radiusPx);
+                side = prepareArtwork(imageId, uri, sideSize, true, needSide, radiusPx);
+                column = prepareArtwork(imageId, uri, columnSize, true, needColumn, radiusPx);
+            } catch (Throwable t) {
+                SpicyExCrashRecorder.record("readout_artwork_prepare", t);
+            }
+            final Bitmap finalSmall = small;
+            final Bitmap finalSide = side;
+            final Bitmap finalColumn = column;
             artHandler.post(() -> {
-                if (generation != artworkGeneration || !uri.equals(lastUri) || !artworkEnabled) {
-                    if (small != null) small.recycle();
-                    if (side != null) side.recycle();
-                    if (column != null) column.recycle();
-                    return;
-                }
-                artworkPending = false;
-                artworkTask = null;
-                if (small != null) {
-                    setArtTransition(topArt, currentArtwork, small);
-                    setArtTransition(bottomArt, currentArtwork, small);
-                    currentArtwork = small;
-                }
-                if (side != null) {
-                    setArtTransition(sideArt, sideArtwork, side);
-                    sideArtwork = side;
-                }
-                if (column != null) {
-                    setArtTransition(columnArt, columnArtwork, column);
-                    columnArtwork = column;
-                    // No placeholder behind a missing cover here, so it only shows once it has one.
-                    columnArt.setVisibility(View.VISIBLE);
-                }
-                artMissing = (needSmall && small == null) || (needSide && side == null)
-                        || (needColumn && column == null);
-                if (!artMissing) {
-                    displayedImageId = imageId;
-                    handleTrackChangeFollowThrough();
-                    if (lastTrack != null) {
-                        updateTexts(emptyFallback(lastTrack.title), emptyFallback(lastTrack.artist),
-                                emptyFallback(lastTrack.album));
+                try {
+                    if (generation != artworkGeneration || !uri.equals(lastUri) || !artworkEnabled) {
+                        if (finalSmall != null) finalSmall.recycle();
+                        if (finalSide != null) finalSide.recycle();
+                        if (finalColumn != null) finalColumn.recycle();
+                        return;
                     }
+                    artworkPending = false;
+                    artworkTask = null;
+                    if (finalSmall != null) {
+                        setArtTransition(topArt, currentArtwork, finalSmall);
+                        setArtTransition(bottomArt, currentArtwork, finalSmall);
+                        currentArtwork = finalSmall;
+                    }
+                    if (finalSide != null) {
+                        setArtTransition(sideArt, sideArtwork, finalSide);
+                        sideArtwork = finalSide;
+                    }
+                    if (finalColumn != null) {
+                        setArtTransition(columnArt, columnArtwork, finalColumn);
+                        columnArtwork = finalColumn;
+                        // No placeholder behind a missing cover here, so it only shows once it has one.
+                        columnArt.setVisibility(View.VISIBLE);
+                    }
+                    artMissing = (needSmall && finalSmall == null) || (needSide && finalSide == null)
+                            || (needColumn && finalColumn == null);
+                    if (!artMissing) {
+                        displayedImageId = imageId;
+                        handleTrackChangeFollowThrough();
+                        if (lastTrack != null) {
+                            updateTexts(emptyFallback(lastTrack.title), emptyFallback(lastTrack.artist),
+                                    emptyFallback(lastTrack.album));
+                        }
+                    }
+                } catch (Throwable t) {
+                    SpicyExCrashRecorder.record("readout_artwork_apply", t);
                 }
             });
         });

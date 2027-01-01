@@ -311,6 +311,28 @@ public final class SpicetifySettingsScreen extends ContextThemeWrapper {
                     dialog.dismiss();
                     app.spicetify.extension.spotify.extensions.SpicyExBridge.openLyrics(activity);
                 });
+        String lastCrash = app.spicetify.extension.spotify.extensions.SpicyExBridge.lastCrash(this);
+        if (!lastCrash.isEmpty()) {
+            String firstLine = lastCrash.split("\n")[0];
+            SpotifyStyle.actionRow(content, "Copy last error",
+                    firstLine + " — tap to copy full stack trace",
+                    view -> {
+                        android.content.ClipboardManager clipboard =
+                                (android.content.ClipboardManager) getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+                        if (clipboard != null) {
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Spicy EX error", lastCrash));
+                        }
+                        android.widget.Toast.makeText(this, "Copied Spicy EX error log",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    });
+            SpotifyStyle.actionRow(content, "Clear error log",
+                    "Remove the saved Spicy EX error trace",
+                    view -> {
+                        app.spicetify.extension.spotify.extensions.SpicyExBridge.clearLastCrash(this);
+                        android.widget.Toast.makeText(this, "Cleared Spicy EX error log",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    });
+        }
         TextView note = SpotifyStyle.body(this,
                 "All in-Spotify Spicy EX features are included (Now Playing live lyric card, theater view, "
                         + "artwork overlay, share cards, 30+ AGSL shaders, providers, readings & AI translation). "

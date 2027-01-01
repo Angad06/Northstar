@@ -237,4 +237,26 @@ public final class SpicyExBridge {
             Log.w(TAG, "Couldn't open Spicy EX lyrics", t);
         }
     }
+
+    /** Returns the most recent persisted Spicy EX crash/error stack trace, or empty string. */
+    public static String lastCrash(Context context) {
+        if (context == null) return "";
+        try {
+            Class<?> runtime = Class.forName("com.eza.spicyex.hooks.SpicyExRuntime");
+            Object value = runtime.getMethod("lastCrash", Context.class).invoke(null, context);
+            return value instanceof String ? (String) value : "";
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /** Clears the persisted Spicy EX crash/error log. */
+    public static void clearLastCrash(Context context) {
+        if (context == null) return;
+        try {
+            Class<?> runtime = Class.forName("com.eza.spicyex.hooks.SpicyExRuntime");
+            runtime.getMethod("clearLastCrash", Context.class).invoke(null, context);
+        } catch (Throwable ignored) {
+        }
+    }
 }

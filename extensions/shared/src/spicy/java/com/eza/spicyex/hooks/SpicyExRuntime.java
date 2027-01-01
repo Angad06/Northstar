@@ -95,6 +95,7 @@ public final class SpicyExRuntime {
         installed = true;
 
         try {
+            SpicyExCrashRecorder.install(appContext);
             XpRes.attachHostContext(appContext);
             Diagnostics.markHookRuntimeActive();
             Diagnostics.initialize(appContext);
@@ -158,7 +159,7 @@ public final class SpicyExRuntime {
                         TAG
                 ).show();
             } catch (Throwable t) {
-                XpLog.log(TAG + " couldn't open Spicy EX settings dialog", t);
+                SpicyExCrashRecorder.recordAndToast(activity, "openSettings", t);
             }
         });
     }
@@ -177,9 +178,17 @@ public final class SpicyExRuntime {
             try {
                 target.launchNativeLyricsFullscreen(activity);
             } catch (Throwable t) {
-                XpLog.log(TAG + " couldn't open Spicy EX fullscreen lyrics", t);
+                SpicyExCrashRecorder.recordAndToast(activity, "openLyrics", t);
             }
         });
+    }
+
+    public static String lastCrash(Context context) {
+        return SpicyExCrashRecorder.lastCrash(context);
+    }
+
+    public static void clearLastCrash(Context context) {
+        SpicyExCrashRecorder.clear(context);
     }
 
     static SpotifyTrack trackFromSnapshot(SpicyExBridge.TrackSnapshot s) {

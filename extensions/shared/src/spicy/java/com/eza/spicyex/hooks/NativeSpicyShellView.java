@@ -1237,7 +1237,14 @@ final class NativeSpicyShellView extends FrameLayout {
      * and the system-bar insets stay exactly as Spotify's own page set them up, which is what
      * this screen did before the selector existed.
      */
+    private boolean hostedInDialog;
+
+    void setHostedInDialog(boolean hostedInDialog) {
+        this.hostedInDialog = hostedInDialog;
+    }
+
     private void applyStatusBarPreference() {
+        if (hostedInDialog) return;
         boolean hide = NativeLyricsUtils.statusBarHidden(activity);
         if (hide) {
             hideStatusBar();
@@ -1681,20 +1688,25 @@ final class NativeSpicyShellView extends FrameLayout {
             pipFrameAccumSec = 0f;
         }
         float dt = deltaTimeSeconds <= 0d ? (1f / 60f) : (float) Math.max(0.001d, Math.min(0.08d, deltaTimeSeconds));
-        // Order matters: the reveal publishes this frame's alpha factor, then updateState() runs
-        // the renderer, which reads it. Stepping it after would show every row one frame stale.
-        stepLoadEntrance(dt);
-        stepRowCascade(dt);
-        stepScrollSpring(dt);
-        updateState(dt);
-        // Last, so that nothing earlier in the frame (a cascade ending resets its rows' scale)
-        // leaves a row at the wrong size for the frame that is drawn.
-        applyEdgeRowScale();
-        if (this.edgeScaleSettling && !this.frameScheduler.isContinuous()) {
-            visuallySettledFrames = 0;
-            handler.removeCallbacks(idleFrameProbe);
-            this.frameScheduler.setContinuous(true);
-            this.frameScheduler.requestFrame();
+        try {
+            // Order matters: the reveal publishes this frame's alpha factor, then updateState() runs
+            // the renderer, which reads it. Stepping it after would show every row one frame stale.
+            stepLoadEntrance(dt);
+            stepRowCascade(dt);
+            stepScrollSpring(dt);
+            updateState(dt);
+            // Last, so that nothing earlier in the frame (a cascade ending resets its rows' scale)
+            // leaves a row at the wrong size for the frame that is drawn.
+            applyEdgeRowScale();
+            if (this.edgeScaleSettling && !this.frameScheduler.isContinuous()) {
+                visuallySettledFrames = 0;
+                handler.removeCallbacks(idleFrameProbe);
+                this.frameScheduler.setContinuous(true);
+                this.frameScheduler.requestFrame();
+            }
+        } catch (Throwable t) {
+            this.frameScheduler.stop();
+            SpicyExCrashRecorder.recordAndToast(com.eza.spicyex.References.currentActivity(), "frame_loop", t);
         }
     });
 
@@ -2146,7 +2158,11 @@ final class NativeSpicyShellView extends FrameLayout {
         sessionSubscription = host.subscribeLyricsSession(sessionListener);
         shellLifecycle.start();
         playbackClock.reset("");
-        updateState(1f / 60f);
+        try {
+            updateState(1f / 60f);
+        } catch (Throwable t) {
+            SpicyExCrashRecorder.recordAndToast(activity, "shell_start_update", t);
+        }
         frameScheduler.start();
         if (LyricsLayoutEditorReopenPolicy.hasPending()) {
             post(this::checkPendingLayoutEditorReopen);
@@ -6028,13 +6044,21 @@ final class NativeSpicyShellView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        refreshAttachedPreDrawObservers();
+        try {
+            refreshAttachedPreDrawObservers();
+        } catch (Throwable t) {
+            SpicyExCrashRecorder.record("shell_attach", t);
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        unregisterPreDrawListeners();
-        toggleSpinnerController.reset();
+        try {
+            unregisterPreDrawListeners();
+            toggleSpinnerController.reset();
+        } catch (Throwable t) {
+            SpicyExCrashRecorder.record("shell_detach", t);
+        }
         super.onDetachedFromWindow();
     }
 

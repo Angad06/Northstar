@@ -1,3 +1,37 @@
+## [1.11.1](https://github.com/Angad06/Northstar/compare/v1.11.0...v1.11.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* prevent playback crash and record last crash in diagnostics ([1028593](https://github.com/Angad06/Northstar/commit/1028593759ce93caa8e6c49ce19438d3ec5a63b4))
+
+## [1.11.0](https://github.com/Angad06/Northstar/compare/v1.10.2...v1.11.0) (2027-01-01)
+
+### ✨ New Features
+
+* clean GPU-only HexaGun Liquid Glass rewrite ([2e8a63c](https://github.com/Angad06/Northstar/commit/2e8a63c908eb3492b1a37e239c10d12b077b3e16))
+
+### 🐛 Bug Fixes
+
+* remove double bubble on icon-only MaterialButtons and circular controls ([19247ba](https://github.com/Angad06/Northstar/commit/19247baf3dadf96fc6df290f8902ebdeb9815c97))
+
+## [1.10.2](https://github.com/Angad06/Northstar/compare/v1.10.1...v1.10.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* snap glass to inner mini-player card and expand glass across icons, cards, and inputs ([7accd16](https://github.com/Angad06/Northstar/commit/7accd1686ffeabf6b8221cbab0ff639a9bae587c))
+
+## [1.10.1](https://github.com/Angad06/Northstar/compare/v1.10.0...v1.10.1) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* style Spotify EncoreButton, PlayButtonView, SwitchCompat, chips, and fix SeekBar ([b7ae353](https://github.com/Angad06/Northstar/commit/b7ae3534fff486ebec4279e62b95c54bffcf54b4))
+
+## [1.10.0](https://github.com/Angad06/Northstar/compare/v1.9.0...v1.10.0) (2027-01-01)
+
+### ✨ New Features
+
+* port HexaGun Liquid Glass engine and optics everywhere ([615f40c](https://github.com/Angad06/Northstar/commit/615f40c1485e266a590e9804de2f60aed1f26635))
+
 ## [1.9.0](https://github.com/Angad06/Northstar/compare/v1.8.0...v1.9.0) (2027-01-01)
 
 ### ✨ New Features

@@ -1,7 +1,7 @@
 {
-  "created_at": "2027-01-01T07:01:48",
-  "description": "## [1.9.0](https://github.com/Angad06/Northstar/compare/v1.8.0...v1.9.0) (2027-01-01)\n\n### ✨ New Features\n\n* use southstar21 glass widgets, fix mini-player, and style sliders & toggles ([745e8d7](https://github.com/Angad06/Northstar/commit/745e8d7c341f69041fb7e680b02147af699a94b7))",
-  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.9.0/patches-1.9.0.mpp",
+  "created_at": "2027-01-01T08:42:47",
+  "description": "## [1.11.1](https://github.com/Angad06/Northstar/compare/v1.11.0...v1.11.1) (2027-01-01)\n\n### 🐛 Bug Fixes\n\n* prevent playback crash and record last crash in diagnostics ([1028593](https://github.com/Angad06/Northstar/commit/1028593759ce93caa8e6c49ce19438d3ec5a63b4))",
+  "download_url": "https://github.com/Angad06/Northstar/releases/download/v1.11.1/patches-1.11.1.mpp",
   "signature_download_url": "",
-  "version": "1.9.0"
+  "version": "1.11.1"
 }

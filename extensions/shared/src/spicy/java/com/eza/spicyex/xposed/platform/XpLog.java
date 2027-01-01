@@ -21,7 +21,7 @@ public final class XpLog {
     }
 
     public static String frameworkVersion() {
-        return "1.9.0";
+        return "1.11.1";
     }
 
     public static long frameworkVersionCode() {
