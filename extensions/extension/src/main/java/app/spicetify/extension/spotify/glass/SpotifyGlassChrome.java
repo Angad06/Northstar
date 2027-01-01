@@ -46,37 +46,31 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Applies southstar21-powered Liquid Glass chrome across Spotify's entire Android View tree:
+ * Applies {@code lullakhau/HexaGun}'s unified Liquid Glass engine, optics, and material recipe
+ * across Spotify's entire Android View tree:
  * <ul>
- *   <li><b>Mini-player / Now Playing bar</b>: floating rounded card with live backdrop blur,
- *       Android 13+ AGSL edge refraction, frosted theme tint, and southstar21 {@code GlassyCapsule}
- *       sheen/rim. Clears opaque album-colored gradient wrappers so glass shines cleanly behind
- *       text and icons, and rounds inner album art cleanly without slicing corners.</li>
- *   <li><b>Circular header & icon buttons</b> (Back, overflow menu, download, share, etc.):
- *       frosted Liquid Glass circles with crisp specular rims.</li>
- *   <li><b>Action pills & filter chips</b> ({@code + Add}, {@code Video}, {@code Edit},
- *       {@code All}, {@code Music}, {@code Podcasts}, {@code Audiobooks}): translucent Liquid Glass
- *       capsules (accent gloss overlay on selected/colored pills).</li>
- *   <li><b>Sliders & SeekBars</b> (including Now Playing playback scrubber): southstar21
- *       {@code GlassKnob}-style white-to-glass lens thumb and frosted track.</li>
- *   <li><b>Toggles & Switches</b>: southstar21 iOS 26 glass pill track and lens thumb.</li>
- *   <li><b>Saturated accent Play/Pause buttons</b>: keeps your active theme color while adding a
- *       glossy glass highlight rim overlay.</li>
+ *   <li><b>Mini-player / Now Playing bar</b>: floating rounded card with live {@code RenderNode}
+ *       backdrop blur (Android 12+), HexaGun vibrancy curve, AGSL {@code RoundedRectRefraction}
+ *       shader (Android 13+), physical tinted-glass medium film, and procedural optical bevel rim
+ *       from {@link HexaGunOptics}. Clears opaque and gradient album-colored wrappers and rounds
+ *       inner square album art cleanly to 10dp.</li>
+ *   <li><b>Circular header &amp; icon buttons</b> (Back, overflow menu, download, share, etc.):
+ *       frosted {@link HexaGunGlassDrawable.Mode#CAPSULE} circles with dual specular lobes.</li>
+ *   <li><b>Action pills &amp; filter chips</b> ({@code + Add}, {@code Video}, {@code Edit},
+ *       {@code All}, {@code Music}, {@code Podcasts}, {@code Audiobooks}): translucent HexaGun
+ *       glass capsules (rim gloss overlay on selected/accent pills).</li>
+ *   <li><b>Sliders &amp; SeekBars</b> (including Now Playing playback scrubber): HexaGun
+ *       {@code LiquidSlider} / {@code GlassProgressBar} white-to-glass lens thumb and rounded track.</li>
+ *   <li><b>Toggles &amp; Switches</b>: HexaGun {@code LiquidToggle} glass pill track and lens thumb.</li>
+ *   <li><b>Saturated accent &amp; bright white Play/Pause circles</b>: preserves original button
+ *       fill while layering a {@link HexaGunGlassDrawable.Mode#RIM_OVERLAY} bevel highlight.</li>
  * </ul>
  * Original drawables, outlines, clipping, and elevation are saved in a {@link WeakHashMap} and
  * restored immediately when turned off. Zero ABI pins and zero manifest changes.
  */
 public final class SpotifyGlassChrome {
     private static final String TAG = "SpicetifyGlassChrome";
-    static final String PREFS_NAME = "southstar21_patches";
-    static final String KEY_EVERYWHERE = "spicetify_glass_everywhere";
-    static final String KEY_MINI_PLAYER = "spicetify_glass_mini_player";
-    static final String KEY_BUTTONS = "spicetify_glass_buttons";
-    static final String KEY_CONTROLS = "spicetify_glass_controls";
-    static final String KEY_INTENSITY_PCT = "spicetify_glass_intensity_pct";
-    static final String KEY_MINI_BLUR_DP = "spicetify_glass_mini_blur_dp";
-    static final String KEY_MINI_RADIUS_DP = "spicetify_glass_mini_radius_dp";
-    static final String KEY_SEEDED = "spicetify_glass_everywhere_seeded";
+    static final String PREFS_NAME = HexaGunGlassConfig.PREFS_NAME;
 
     private static final String[] MINI_PLAYER_IDS = {
             "now_playing_view_container",
@@ -94,8 +88,6 @@ public final class SpotifyGlassChrome {
     private static final AtomicBoolean installed = new AtomicBoolean();
     private static final Map<Activity, Watcher> WATCHERS = new WeakHashMap<>();
     private static final Map<View, SavedStyle> SAVED = new WeakHashMap<>();
-    private static volatile Context appContext;
-    private static volatile Boolean defaultEverywhereOverride;
 
     enum Kind {
         NONE,
@@ -121,10 +113,10 @@ public final class SpotifyGlassChrome {
         final ViewOutlineProvider outlineProvider;
         final boolean clipToOutline;
         final float elevation;
-        final SpotifyGlassSurfaceDrawable glassBg;
-        final SpotifyGlassSurfaceDrawable glassFg;
+        final HexaGunGlassDrawable glassBg;
+        final HexaGunGlassDrawable glassFg;
 
-        SavedStyle(Kind kind, View view, SpotifyGlassSurfaceDrawable glassBg, SpotifyGlassSurfaceDrawable glassFg) {
+        SavedStyle(Kind kind, View view, HexaGunGlassDrawable glassBg, HexaGunGlassDrawable glassFg) {
             this.kind = kind;
             this.background = view.getBackground();
             this.foreground = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? view.getForeground() : null;
@@ -148,11 +140,13 @@ public final class SpotifyGlassChrome {
         int sliders;
         int switches;
         int composeViews;
+        String recipe = "";
         String miniInfo = "none";
         String miniTree = "";
 
         String summary() {
-            return "mini=" + miniPlayers + " circles=" + circles + " pills=" + pills
+            return (recipe.isEmpty() ? "" : recipe + " | ")
+                    + "mini=" + miniPlayers + " circles=" + circles + " pills=" + pills
                     + " accent=" + accentButtons + " sliders=" + sliders
                     + " switches=" + switches + " compose=" + composeViews
                     + " miniView=" + miniInfo;
@@ -164,9 +158,8 @@ public final class SpotifyGlassChrome {
     public static void install(Context context) {
         if (context == null) return;
         Context app = context.getApplicationContext();
-        appContext = app;
         SpotifyGlassWidgets.wireFluidControls();
-        seedIfNeeded(app);
+        HexaGunGlassConfig.init(app);
         if (!installed.compareAndSet(false, true)) return;
         if (app instanceof Application) {
             ((Application) app).registerActivityLifecycleCallbacks(new Lifecycle());
@@ -174,98 +167,55 @@ public final class SpotifyGlassChrome {
     }
 
     public static void seedIfNeeded(Context context) {
-        SharedPreferences prefs = prefs(context);
-        if (prefs == null || prefs.getBoolean(KEY_SEEDED, false)) return;
-        boolean enabled = defaultEverywhereOverride != null
-                ? defaultEverywhereOverride
-                : SpotifyGlassDefaults.defaultGlassEverywhere();
-        prefs.edit()
-                .putBoolean(KEY_EVERYWHERE, enabled)
-                .putBoolean(KEY_MINI_PLAYER, true)
-                .putBoolean(KEY_BUTTONS, true)
-                .putBoolean(KEY_CONTROLS, true)
-                .putInt(KEY_INTENSITY_PCT, 72)
-                .putInt(KEY_MINI_BLUR_DP, 16)
-                .putInt(KEY_MINI_RADIUS_DP, 18)
-                .putBoolean(KEY_SEEDED, true)
-                .apply();
+        HexaGunGlassConfig.seedIfNeeded(context);
     }
 
     public static boolean everywhereEnabled(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null || p.getBoolean(KEY_EVERYWHERE, true);
+        return HexaGunGlassConfig.everywhere(context);
     }
 
     public static void setEverywhereEnabled(Context context, boolean enabled) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putBoolean(KEY_EVERYWHERE, enabled).putBoolean(KEY_SEEDED, true).apply();
-        refreshAll();
+        HexaGunGlassConfig.setEverywhere(context, enabled);
     }
 
     public static boolean miniPlayerEnabled(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null || p.getBoolean(KEY_MINI_PLAYER, true);
+        return HexaGunGlassConfig.miniPlayer(context);
     }
 
     public static void setMiniPlayerEnabled(Context context, boolean enabled) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putBoolean(KEY_MINI_PLAYER, enabled).apply();
-        refreshAll();
+        HexaGunGlassConfig.setMiniPlayer(context, enabled);
     }
 
     public static boolean buttonsEnabled(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null || p.getBoolean(KEY_BUTTONS, true);
+        return HexaGunGlassConfig.buttons(context);
     }
 
     public static void setButtonsEnabled(Context context, boolean enabled) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putBoolean(KEY_BUTTONS, enabled).apply();
-        refreshAll();
+        HexaGunGlassConfig.setButtons(context, enabled);
     }
 
     public static boolean controlsEnabled(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null || p.getBoolean(KEY_CONTROLS, true);
+        return HexaGunGlassConfig.controls(context);
     }
 
     public static void setControlsEnabled(Context context, boolean enabled) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putBoolean(KEY_CONTROLS, enabled).apply();
-        refreshAll();
-    }
-
-    public static int intensityPercent(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null ? 72 : clamp(p.getInt(KEY_INTENSITY_PCT, 72), 0, 100);
-    }
-
-    public static void setIntensityPercent(Context context, int value) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putInt(KEY_INTENSITY_PCT, clamp(value, 0, 100)).apply();
-        refreshAll();
+        HexaGunGlassConfig.setControls(context, enabled);
     }
 
     public static int miniBlurDp(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null ? 16 : clamp(p.getInt(KEY_MINI_BLUR_DP, 16), 0, 32);
+        return HexaGunGlassConfig.frostDp(context);
     }
 
     public static void setMiniBlurDp(Context context, int value) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putInt(KEY_MINI_BLUR_DP, clamp(value, 0, 32)).apply();
-        refreshAll();
+        HexaGunGlassConfig.setFrostDp(context, value);
     }
 
     public static int miniRadiusDp(Context context) {
-        SharedPreferences p = prefs(context);
-        return p == null ? 18 : clamp(p.getInt(KEY_MINI_RADIUS_DP, 18), 10, 28);
+        return HexaGunGlassConfig.miniRadiusDp(context);
     }
 
     public static void setMiniRadiusDp(Context context, int value) {
-        SharedPreferences p = prefs(context);
-        if (p != null) p.edit().putInt(KEY_MINI_RADIUS_DP, clamp(value, 10, 28)).apply();
-        refreshAll();
+        HexaGunGlassConfig.setMiniRadiusDp(context, value);
     }
 
     public static void onThemeOrSettingChanged() {
@@ -293,12 +243,7 @@ public final class SpotifyGlassChrome {
         restoreAll();
         WATCHERS.clear();
         installed.set(false);
-        defaultEverywhereOverride = defaultOverride;
-    }
-
-    private static SharedPreferences prefs(Context context) {
-        Context target = context != null ? context.getApplicationContext() : appContext;
-        return target == null ? null : target.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        HexaGunGlassConfig.resetForTest(defaultOverride);
     }
 
     private static void attach(Activity activity) {
@@ -364,6 +309,65 @@ public final class SpotifyGlassChrome {
         }
     }
 
+    static final class Recipe {
+        final boolean dark;
+        final int tint;
+        final int accent;
+        final float filmOpacity;
+        final float frostDp;
+        final float vibrancy;
+        final boolean ios27;
+        final boolean frost;
+        final boolean dispersion;
+        final int quality;
+        final int miniRadiusDp;
+
+        Recipe(boolean dark, int tint, int accent, float filmOpacity, float frostDp,
+               float vibrancy, boolean ios27, boolean frost, boolean dispersion,
+               int quality, int miniRadiusDp) {
+            this.dark = dark;
+            this.tint = tint;
+            this.accent = accent;
+            this.filmOpacity = filmOpacity;
+            this.frostDp = frostDp;
+            this.vibrancy = vibrancy;
+            this.ios27 = ios27;
+            this.frost = frost;
+            this.dispersion = dispersion;
+            this.quality = quality;
+            this.miniRadiusDp = miniRadiusDp;
+        }
+
+        static Recipe from(Context context, boolean dark) {
+            return new Recipe(
+                    dark,
+                    resolveSurfaceTint(dark),
+                    SpotifyGlassWidgets.resolveAccent(),
+                    HexaGunGlassConfig.filmOpacity(context),
+                    HexaGunGlassConfig.frostDp(context),
+                    HexaGunGlassConfig.vibrancy(context),
+                    HexaGunGlassConfig.ios27(context),
+                    HexaGunGlassConfig.frost(context),
+                    HexaGunGlassConfig.dispersion(context),
+                    HexaGunGlassConfig.quality(context),
+                    HexaGunGlassConfig.miniRadiusDp(context));
+        }
+
+        void applyTo(HexaGunGlassDrawable drawable, float cornerRadiusDp) {
+            if (drawable == null) return;
+            drawable.syncConfig(dark, tint, filmOpacity, frostDp, vibrancy,
+                    ios27, frost, dispersion, quality, cornerRadiusDp);
+        }
+
+        String summary() {
+            return "q=" + HexaGunGlassConfig.qualityLabel(quality)
+                    + " ios27=" + ios27
+                    + " frost=" + (frost ? Math.round(frostDp) + "dp" : "off")
+                    + " film=" + Math.round(filmOpacity * 100f) + "%"
+                    + " disp=" + dispersion;
+        }
+    }
+
     /** Applies Liquid Glass chrome to a single Activity window and returns scan statistics. */
     static ScanStats styleActivity(Activity activity) {
         ScanStats stats = new ScanStats();
@@ -385,11 +389,8 @@ public final class SpotifyGlassChrome {
         }
 
         boolean dark = SpotifyBarApp.INSTANCE.dark(activity);
-        int surfaceTint = resolveSurfaceTint(dark);
-        int accent = SpotifyGlassWidgets.resolveAccent();
-        int pct = intensityPercent(activity);
-        int blurDp = miniBlurDp(activity);
-        int radiusDp = miniRadiusDp(activity);
+        Recipe recipe = Recipe.from(activity, dark);
+        stats.recipe = recipe.summary();
         float density = activity.getResources().getDisplayMetrics().density;
         int screenWidth = root.getWidth() > 0 ? root.getWidth()
                 : activity.getResources().getDisplayMetrics().widthPixels;
@@ -409,7 +410,7 @@ public final class SpotifyGlassChrome {
         if (miniOn) {
             View mini = findMiniPlayer(activity, root, density, screenWidth, screenHeight);
             if (mini != null) {
-                applyMiniPlayer(mini, density, dark, surfaceTint, pct, blurDp, radiusDp);
+                applyMiniPlayer(mini, density, recipe);
                 stats.miniPlayers++;
                 stats.miniInfo = describeView(mini);
                 stats.miniTree = dumpMiniTree(mini, 0);
@@ -417,7 +418,7 @@ public final class SpotifyGlassChrome {
         }
 
         int[] visited = new int[]{0};
-        walk(root, 0, density, screenWidth, screenHeight, dark, surfaceTint, accent, pct,
+        walk(root, 0, density, screenWidth, screenHeight, recipe,
                 buttonsOn, controlsOn, visited, stats);
 
         SpotifyGlassDiagnostics.setChromeInfo(stats.summary());
@@ -474,26 +475,20 @@ public final class SpotifyGlassChrome {
     }
 
     /**
-     * Styles the collapsed mini-player cleanly:
+     * Styles the collapsed mini-player cleanly using HexaGun's unified Liquid Glass material:
      * <ul>
-     *   <li>No unpadded horizontal Outline clip (fixes sliced album art & progress bar!).</li>
+     *   <li>No unpadded horizontal Outline clip (fixes sliced album art &amp; progress bar).</li>
      *   <li>Clears opaque flat AND saturated gradient album-colored wrapper backgrounds so live
      *       blurred Liquid Glass shines behind the title, artist, and controls.</li>
      *   <li>Rounds inner square album art {@code ImageView} cleanly to 10dp.</li>
      * </ul>
      */
-    static void applyMiniPlayer(
-            View mini, float density, boolean dark, int tint, int intensityPct, int blurDp, int radiusDp
-    ) {
+    static void applyMiniPlayer(View mini, float density, Recipe recipe) {
         SavedStyle existing = SAVED.get(mini);
         if (existing != null && existing.kind == Kind.MINI_PLAYER) {
-            if (existing.glassBg != null) {
-                existing.glassBg.updateAppearance(dark, tint, intensityPct, radiusDp, blurDp);
-            }
-            if (existing.glassFg != null) {
-                existing.glassFg.updateAppearance(dark, tint, intensityPct, radiusDp, blurDp);
-            }
-            mini.setOutlineProvider(roundedOutline(radiusDp * density));
+            recipe.applyTo(existing.glassBg, recipe.miniRadiusDp);
+            recipe.applyTo(existing.glassFg, recipe.miniRadiusDp);
+            mini.setOutlineProvider(roundedOutline(recipe.miniRadiusDp * density));
             clearMiniPlayerCardBackgrounds(mini, mini.getWidth(), mini.getHeight(), 0);
             roundMiniPlayerArtwork(mini, density, 0);
             return;
@@ -503,10 +498,12 @@ public final class SpotifyGlassChrome {
             SAVED.remove(mini);
         }
 
-        SpotifyGlassSurfaceDrawable glassBg = new SpotifyGlassSurfaceDrawable(
-                SpotifyGlassSurfaceDrawable.Mode.SURFACE, mini, density, radiusDp, dark, tint, intensityPct, blurDp);
-        SpotifyGlassSurfaceDrawable glassFg = new SpotifyGlassSurfaceDrawable(
-                SpotifyGlassSurfaceDrawable.Mode.RIM_OVERLAY, mini, density, radiusDp, dark, tint, intensityPct, blurDp);
+        HexaGunGlassDrawable glassBg = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.SURFACE, mini, density, recipe.miniRadiusDp, recipe.dark, recipe.tint);
+        recipe.applyTo(glassBg, recipe.miniRadiusDp);
+        HexaGunGlassDrawable glassFg = new HexaGunGlassDrawable(
+                HexaGunGlassDrawable.Mode.RIM_OVERLAY, mini, density, recipe.miniRadiusDp, recipe.dark, recipe.tint);
+        recipe.applyTo(glassFg, recipe.miniRadiusDp);
 
         SAVED.put(mini, new SavedStyle(Kind.MINI_PLAYER, mini, glassBg, glassFg));
 
@@ -516,7 +513,7 @@ public final class SpotifyGlassChrome {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             mini.setForeground(glassFg);
         }
-        mini.setOutlineProvider(roundedOutline(radiusDp * density));
+        mini.setOutlineProvider(roundedOutline(recipe.miniRadiusDp * density));
         mini.setClipToOutline(true);
         mini.setElevation(Math.max(mini.getElevation(), 10f * density));
 
@@ -590,10 +587,7 @@ public final class SpotifyGlassChrome {
             float density,
             int screenW,
             int screenH,
-            boolean dark,
-            int tint,
-            int accent,
-            int intensityPct,
+            Recipe recipe,
             boolean buttonsOn,
             boolean controlsOn,
             int[] visited,
@@ -615,12 +609,12 @@ public final class SpotifyGlassChrome {
 
         if (controlsOn) {
             if (view instanceof SeekBar) {
-                applySlider((SeekBar) view, dark, accent);
+                applySlider((SeekBar) view, recipe.dark, recipe.accent);
                 stats.sliders++;
                 return;
             }
             if (view instanceof Switch) {
-                applySwitch((Switch) view, dark, accent);
+                applySwitch((Switch) view, recipe.dark, recipe.accent);
                 stats.switches++;
                 return;
             }
@@ -629,7 +623,7 @@ public final class SpotifyGlassChrome {
         if (buttonsOn) {
             Kind kind = classifyControl(view, density, screenW, screenH);
             if (kind != Kind.NONE) {
-                applyControl(view, kind, density, dark, tint, intensityPct);
+                applyControl(view, kind, density, recipe);
                 if (kind == Kind.GLASS_CIRCLE) stats.circles++;
                 else if (kind == Kind.GLASS_PILL) stats.pills++;
                 else if (kind == Kind.ACCENT_CIRCLE || kind == Kind.ACCENT_PILL) stats.accentButtons++;
@@ -641,8 +635,8 @@ public final class SpotifyGlassChrome {
             ViewGroup group = (ViewGroup) view;
             int count = group.getChildCount();
             for (int i = 0; i < count && visited[0] < MAX_VISITED_VIEWS; i++) {
-                walk(group.getChildAt(i), depth + 1, density, screenW, screenH, dark, tint, accent,
-                        intensityPct, buttonsOn, controlsOn, visited, stats);
+                walk(group.getChildAt(i), depth + 1, density, screenW, screenH, recipe,
+                        buttonsOn, controlsOn, visited, stats);
             }
         }
     }
@@ -687,11 +681,11 @@ public final class SpotifyGlassChrome {
         return (accent || brightWhite) ? Kind.ACCENT_PILL : Kind.GLASS_PILL;
     }
 
-    private static void applyControl(View view, Kind kind, float density, boolean dark, int tint, int intensityPct) {
+    private static void applyControl(View view, Kind kind, float density, Recipe recipe) {
         SavedStyle existing = SAVED.get(view);
         if (existing != null && existing.kind == kind) {
-            if (existing.glassBg != null) existing.glassBg.updateAppearance(dark, tint, intensityPct, 0f, -1);
-            if (existing.glassFg != null) existing.glassFg.updateAppearance(dark, tint, intensityPct, 0f, -1);
+            recipe.applyTo(existing.glassBg, 0f);
+            recipe.applyTo(existing.glassFg, 0f);
             return;
         }
         if (existing != null) {
@@ -700,20 +694,22 @@ public final class SpotifyGlassChrome {
         }
 
         boolean isAccent = (kind == Kind.ACCENT_CIRCLE || kind == Kind.ACCENT_PILL);
-        SpotifyGlassSurfaceDrawable glassBg = null;
-        SpotifyGlassSurfaceDrawable glassFg = null;
+        HexaGunGlassDrawable glassBg = null;
+        HexaGunGlassDrawable glassFg = null;
 
         if (isAccent) {
-            glassFg = new SpotifyGlassSurfaceDrawable(
-                    SpotifyGlassSurfaceDrawable.Mode.RIM_OVERLAY, view, density, 0f, dark, tint, intensityPct);
+            glassFg = new HexaGunGlassDrawable(
+                    HexaGunGlassDrawable.Mode.RIM_OVERLAY, view, density, 0f, recipe.dark, recipe.tint);
+            recipe.applyTo(glassFg, 0f);
             SAVED.put(view, new SavedStyle(kind, view, null, glassFg));
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 view.setForeground(glassFg);
             }
             view.setElevation(Math.max(view.getElevation(), 4f * density));
         } else {
-            glassBg = new SpotifyGlassSurfaceDrawable(
-                    SpotifyGlassSurfaceDrawable.Mode.CAPSULE, view, density, 0f, dark, tint, intensityPct);
+            glassBg = new HexaGunGlassDrawable(
+                    HexaGunGlassDrawable.Mode.CAPSULE, view, density, 0f, recipe.dark, recipe.tint);
+            recipe.applyTo(glassBg, 0f);
             SAVED.put(view, new SavedStyle(kind, view, glassBg, null));
             view.setBackground(glassBg);
             view.setElevation(Math.max(view.getElevation(), 2f * density));
@@ -860,10 +856,6 @@ public final class SpotifyGlassChrome {
             }
         }
         return sb.toString();
-    }
-
-    private static int clamp(int v, int min, int max) {
-        return Math.max(min, Math.min(max, v));
     }
 
     private static int dp(float density, int value) {

@@ -71,11 +71,14 @@ public class SpotifyGlassChromeTest {
             layout(innerWrapper, 400, 64);
             layout(albumArt, 48, 48);
 
-            SpotifyGlassChrome.applyMiniPlayer(mini, 1f, true, 0xFF1E1E22, 72, 16, 18);
-            assertTrue(mini.getBackground() instanceof SpotifyGlassSurfaceDrawable);
-            assertEquals(SpotifyGlassSurfaceDrawable.Mode.SURFACE,
-                    ((SpotifyGlassSurfaceDrawable) mini.getBackground()).mode());
-            assertTrue(mini.getForeground() instanceof SpotifyGlassSurfaceDrawable);
+            SpotifyGlassChrome.Recipe recipe = SpotifyGlassChrome.Recipe.from(activity, true);
+            SpotifyGlassChrome.applyMiniPlayer(mini, 1f, recipe);
+            assertTrue(mini.getBackground() instanceof HexaGunGlassDrawable);
+            assertEquals(HexaGunGlassDrawable.Mode.SURFACE,
+                    ((HexaGunGlassDrawable) mini.getBackground()).mode());
+            assertTrue(mini.getForeground() instanceof HexaGunGlassDrawable);
+            assertEquals(HexaGunGlassDrawable.Mode.RIM_OVERLAY,
+                    ((HexaGunGlassDrawable) mini.getForeground()).mode());
             // Gradient wrapper cleared so live blur shines through!
             assertNull(innerWrapper.getBackground());
             // Album art untouched and rounded cleanly!
@@ -146,23 +149,26 @@ public class SpotifyGlassChromeTest {
             assertEquals(2, stats.accentButtons);
             assertEquals(1, stats.sliders);
             assertEquals(1, stats.switches);
+            assertTrue(stats.recipe.contains("q=Quality"));
+            assertTrue(stats.recipe.contains("ios27=true"));
+            assertTrue(stats.recipe.contains("film=29%"));
 
-            // Back circle -> CAPSULE glass background.
-            assertTrue(back.getBackground() instanceof SpotifyGlassSurfaceDrawable);
-            // Gradient pill -> CAPSULE glass background.
-            assertTrue(addPill.getBackground() instanceof SpotifyGlassSurfaceDrawable);
-            // Accent & white Play circles keep original bg + get RIM_OVERLAY sheen.
+            // Back circle -> HexaGun CAPSULE glass background.
+            assertTrue(back.getBackground() instanceof HexaGunGlassDrawable);
+            // Gradient pill -> HexaGun CAPSULE glass background.
+            assertTrue(addPill.getBackground() instanceof HexaGunGlassDrawable);
+            // Accent & white Play circles keep original bg + get HexaGun RIM_OVERLAY sheen.
             assertSame(originalPlayBg, play.getBackground());
-            assertTrue(play.getForeground() instanceof SpotifyGlassSurfaceDrawable);
+            assertTrue(play.getForeground() instanceof HexaGunGlassDrawable);
             assertSame(originalWhiteBg, whitePlay.getBackground());
-            assertTrue(whitePlay.getForeground() instanceof SpotifyGlassSurfaceDrawable);
-            // Slider & Switch got southstar21 glass drawables!
+            assertTrue(whitePlay.getForeground() instanceof HexaGunGlassDrawable);
+            // Slider & Switch got HexaGun glass drawables!
             assertNotSame(origThumb, seekBar.getThumb());
             assertNotSame(origProgress, seekBar.getProgressDrawable());
             assertNotSame(origSwitchThumb, toggle.getThumbDrawable());
             assertNotSame(origSwitchTrack, toggle.getTrackDrawable());
             // Ignored views remain stock.
-            assertFalse(row.getBackground() instanceof SpotifyGlassSurfaceDrawable);
+            assertFalse(row.getBackground() instanceof HexaGunGlassDrawable);
             assertSame(searchBg, search.getBackground());
 
             // Turning off restores EVERY modified view immediately.
@@ -183,6 +189,32 @@ public class SpotifyGlassChromeTest {
     }
 
     @Test
+    public void hexaGunOpticsProducesValidSdfBevelSpecularAndVibrancy() {
+        HexaGunOptics.SdfSample inside = HexaGunOptics.roundedRectSdf(0f, 0f, 50f, 20f, 12f);
+        assertTrue(inside.distance < -10f);
+        HexaGunOptics.SdfSample corner = HexaGunOptics.roundedRectSdf(48f, 18f, 50f, 20f, 12f);
+        assertTrue(corner.nx > 0f && corner.ny > 0f);
+        assertEquals(1f, (float) Math.hypot(corner.nx, corner.ny), 0.01f);
+
+        assertEquals(1f, HexaGunOptics.edgeCoverage(-10f, 1.5f), 0.001f);
+        assertEquals(0f, HexaGunOptics.edgeCoverage(10f, 1.5f), 0.001f);
+        assertTrue(HexaGunOptics.bevelSlope(-0.5f, 10f, 2f) > HexaGunOptics.bevelSlope(-8f, 10f, 2f));
+        assertEquals(0f, HexaGunOptics.bevelSlope(1f, 10f, 2f), 0.001f);
+
+        HexaGunOptics.SpecularSample spec = HexaGunOptics.directionalSpecular(
+                -0.6f, -0.8f, -1.0f, 10f, 1.0f, -0.58f, -0.81f, 9f);
+        assertTrue(spec.totalWhite() > 0f);
+
+        assertTrue(HexaGunOptics.cornerRimBoost(0.7f, 0.7f) > HexaGunOptics.cornerRimBoost(1f, 0f));
+        int prgb = HexaGunOptics.prismaticRimRgb(10f, -5f, 0.7f, 0.7f, 0f);
+        assertTrue(HexaGunOptics.luminance(prgb) > 0.2f);
+        int medium = HexaGunOptics.tintedGlassMedium(0x202226, 0x1DB954, 0.5f);
+        assertTrue(((medium >> 8) & 0xFF) > (medium & 0xFF));
+        int vibrant = HexaGunOptics.applyVibrancy(0x608070, 1.3f);
+        assertTrue(((vibrant >> 8) & 0xFF) >= ((0x608070 >> 8) & 0xFF));
+    }
+
+    @Test
     public void classifiesGradientBrightWhiteAndOpaqueCardColors() {
         assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF1DB954));
         assertTrue(SpotifyGlassChrome.isSaturatedColor(0xFF8B7CFF));
@@ -194,48 +226,76 @@ public class SpotifyGlassChromeTest {
     }
 
     @Test
-    public void seedsPatchDefaultOnceAndPersistsSliderValues() {
+    public void seedsHexaGunDefaultsOnceAndPersistsControls() {
         SpotifyGlassChrome.resetForTest(Boolean.FALSE);
-        SpotifyGlassChrome.seedIfNeeded(context);
-        assertFalse(SpotifyGlassChrome.everywhereEnabled(context));
+        HexaGunGlassConfig.seedIfNeeded(context);
+        assertFalse(HexaGunGlassConfig.everywhere(context));
+        assertEquals(HexaGunGlassConfig.QUALITY_QUALITY, HexaGunGlassConfig.quality(context));
+        assertTrue(HexaGunGlassConfig.ios27(context));
+        assertTrue(HexaGunGlassConfig.frost(context));
+        assertEquals(70, HexaGunGlassConfig.colourPct(context));
+        assertEquals(4, HexaGunGlassConfig.frostDp(context));
+        assertEquals(29, HexaGunGlassConfig.filmPct(context));
+        assertFalse(HexaGunGlassConfig.dispersion(context));
+        assertEquals(24, HexaGunGlassConfig.miniRadiusDp(context));
 
-        SpotifyGlassChrome.setEverywhereEnabled(context, true);
-        SpotifyGlassChrome.setIntensityPercent(context, 90);
-        SpotifyGlassChrome.setMiniBlurDp(context, 24);
-        SpotifyGlassChrome.setMiniRadiusDp(context, 22);
+        HexaGunGlassConfig.setEverywhere(context, true);
+        HexaGunGlassConfig.setQuality(context, HexaGunGlassConfig.QUALITY_FASTEST);
+        assertFalse(HexaGunGlassConfig.frost(context));
+        assertFalse(HexaGunGlassConfig.dispersion(context));
+
+        HexaGunGlassConfig.setQuality(context, HexaGunGlassConfig.QUALITY_QUALITY);
+        HexaGunGlassConfig.setDispersion(context, true);
+        HexaGunGlassConfig.setColourPct(context, 85);
+        HexaGunGlassConfig.setFrostDp(context, 12);
+        HexaGunGlassConfig.setFilmPct(context, 35);
+        HexaGunGlassConfig.setMiniRadiusDp(context, 28);
+
         SpotifyGlassChrome.resetForTest(Boolean.FALSE);
-        SpotifyGlassChrome.seedIfNeeded(context);
-        assertTrue(SpotifyGlassChrome.everywhereEnabled(context));
-        assertEquals(90, SpotifyGlassChrome.intensityPercent(context));
-        assertEquals(24, SpotifyGlassChrome.miniBlurDp(context));
-        assertEquals(22, SpotifyGlassChrome.miniRadiusDp(context));
+        HexaGunGlassConfig.seedIfNeeded(context);
+        assertTrue(HexaGunGlassConfig.everywhere(context));
+        assertEquals(HexaGunGlassConfig.QUALITY_QUALITY, HexaGunGlassConfig.quality(context));
+        assertTrue(HexaGunGlassConfig.dispersion(context));
+        assertEquals(85, HexaGunGlassConfig.colourPct(context));
+        assertEquals(12, HexaGunGlassConfig.frostDp(context));
+        assertEquals(35, HexaGunGlassConfig.filmPct(context));
+        assertEquals(28, HexaGunGlassConfig.miniRadiusDp(context));
     }
 
     @Test
-    public void allGlassDrawablesRenderSafelyOnSoftwareCanvas() {
+    public void allHexaGunDrawablesAndWidgetsRenderSafelyOnSoftwareCanvas() {
         Bitmap bmp = Bitmap.createBitmap(260, 80, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bmp);
-        for (SpotifyGlassSurfaceDrawable.Mode mode : SpotifyGlassSurfaceDrawable.Mode.values()) {
-            SpotifyGlassSurfaceDrawable drawable = new SpotifyGlassSurfaceDrawable(
-                    mode, null, 2f, mode == SpotifyGlassSurfaceDrawable.Mode.SURFACE ? 18f : 0f,
-                    true, 0xFF1E1E22, 72, 16);
+        for (HexaGunGlassDrawable.Mode mode : HexaGunGlassDrawable.Mode.values()) {
+            HexaGunGlassDrawable drawable = new HexaGunGlassDrawable(
+                    mode, null, 2f, mode == HexaGunGlassDrawable.Mode.SURFACE ? 24f : 0f,
+                    true, 0xFF1E1E22);
             drawable.setBounds(0, 0, 260, 80);
             drawable.draw(canvas);
-            drawable.updateAppearance(false, 0xFFF2F2F7, 90, 22f, 20);
+            drawable.syncConfig(false, 0xFFF2F2F7, 0.35f, 8f, 1.35f,
+                    true, true, true, HexaGunGlassConfig.QUALITY_QUALITY,
+                    mode == HexaGunGlassDrawable.Mode.SURFACE ? 24f : 0f);
+            drawable.setState(new int[]{android.R.attr.state_pressed});
             drawable.draw(canvas);
         }
         Drawable track = SpotifyGlassWidgets.switchTrack(context, 0xFF1DB954, true);
-        track.setBounds(0, 0, 120, 56);
+        track.setBounds(0, 0, 128, 56);
         track.draw(canvas);
-        Drawable thumb = SpotifyGlassWidgets.switchThumb(context, true);
-        thumb.setBounds(0, 0, 80, 56);
+        Drawable thumb = SpotifyGlassWidgets.switchThumb(context, 0xFF1DB954, true);
+        thumb.setBounds(0, 0, 96, 60);
+        thumb.setState(new int[]{android.R.attr.state_pressed});
         thumb.draw(canvas);
-        Drawable sThumb = SpotifyGlassWidgets.sliderThumb(context, true);
-        sThumb.setBounds(0, 0, 80, 56);
+        Drawable sThumb = SpotifyGlassWidgets.sliderThumb(context, 0xFF1DB954, true);
+        sThumb.setBounds(0, 0, 72, 72);
+        sThumb.setState(new int[]{android.R.attr.state_pressed});
         sThumb.draw(canvas);
         Drawable sTrack = SpotifyGlassWidgets.sliderTrack(context, 0xFF1DB954, true);
         sTrack.setBounds(0, 0, 240, 24);
         sTrack.draw(canvas);
+
+        Button btn = new Button(context);
+        SpotifyGlassWidgets.styleButton(btn, true, true, 0xFF1DB954);
+        assertTrue(btn.getBackground() instanceof HexaGunGlassDrawable);
     }
 
     private static GradientDrawable pillDrawable(int color, float radius) {
