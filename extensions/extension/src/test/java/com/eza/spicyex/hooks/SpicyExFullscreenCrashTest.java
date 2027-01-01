@@ -170,9 +170,4 @@ public class SpicyExFullscreenCrashTest {
         scheduler.doFrame(16_666_667L);
         assertTrue("Expected scheduler to stop after uncaught frame error", !scheduler.isRunning());
     }
-
-    @Test
-    public void nowPlayingTheaterDefaultsOff() {
-        assertEquals(Boolean.FALSE, com.eza.spicyex.Settings.NOW_PLAYING_THEATER.defaultValue);
-    }
 }

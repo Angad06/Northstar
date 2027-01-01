@@ -182,14 +182,6 @@ final class NowPlayingInjector {
         return controller != null && controller.consumeArtworkBack();
     }
 
-    void closeCanvasOverlays(Activity activity) {
-        NowPlayingLyricController controller;
-        synchronized (controllers) {
-            controller = controllers.get(activity);
-        }
-        if (controller != null) controller.closeCanvasOverlays();
-    }
-
     private boolean inject(Activity activity) {
         try {
             if (activity == null || !hook.isNativeSpicyEnabled(activity)) return true;

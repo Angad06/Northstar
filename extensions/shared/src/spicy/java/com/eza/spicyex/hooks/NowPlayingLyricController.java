@@ -172,8 +172,8 @@ final class NowPlayingLyricController {
     // per-component config. Refreshed on each fetch so panel/chip toggles take effect on next track.
     private LyricsRenderConfig renderConfig;
     private ChineseCharacterForm characterForm = ChineseCharacterForm.ORIGINAL;
-    private boolean theaterEnabled = false;
-    private boolean theaterExpanded = false;
+    private boolean theaterEnabled = true;
+    private boolean theaterExpanded = true;
     private boolean pendingModeEnterAnimate;
     private boolean videoLayoutConvertedActive;
     private boolean cardFrozenForTheater;
@@ -350,7 +350,7 @@ final class NowPlayingLyricController {
         this.artworkBackLifecycle = new LyricsShellLifecycle(activity, this::closeArtwork);
         this.config = SpotifyPlusConfig.from(activity);
         this.preferences = activity.getSharedPreferences(SpotifyPlusConfig.PREFS_NAME, Context.MODE_PRIVATE);
-        this.theaterExpanded = this.preferences.getBoolean(PREF_THEATER_EXPANDED, false);
+        this.theaterExpanded = this.preferences.getBoolean(PREF_THEATER_EXPANDED, true);
         refreshConfig();
         this.card.setOnClickListener(v -> handleCardTap());
         this.artworkOverlay.setActions(this::closeArtwork, this::expandArtwork);
@@ -1248,17 +1248,6 @@ final class NowPlayingLyricController {
         artworkUnavailableRetriesRemaining = 0;
         if (clearPendingTransfer) clearPendingCanvasTransfer();
         requestFrame();
-    }
-
-    /** Clears Canvas-covering Spicy EX overlays when fullscreen lyrics close. */
-    void closeCanvasOverlays() {
-        closeArtwork(true);
-        if (!theaterEnabled) {
-            deactivateTheater(true, false);
-        } else if (theaterExpanded && cachedTheaterMedia.kind == NowPlayingArtworkTargetResolver.TheaterMediaKind.CANVAS_PORTRAIT) {
-            theaterExpanded = false;
-            deactivateTheater(false, false);
-        }
     }
 
     private void expandArtwork() {
