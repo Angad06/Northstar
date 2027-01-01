@@ -1,3 +1,9 @@
+## [1.10.2](https://github.com/Angad06/Northstar/compare/v1.10.1...v1.10.2) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* snap glass to inner mini-player card and expand glass across icons, cards, and inputs ([7accd16](https://github.com/Angad06/Northstar/commit/7accd1686ffeabf6b8221cbab0ff639a9bae587c))
+
 ## [1.10.1](https://github.com/Angad06/Northstar/compare/v1.10.0...v1.10.1) (2027-01-01)
 
 ### 🐛 Bug Fixes
