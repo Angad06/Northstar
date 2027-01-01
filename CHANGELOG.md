@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/Angad06/Northstar/compare/v1.9.0...v1.10.0) (2027-01-01)
+
+### ✨ New Features
+
+* port HexaGun Liquid Glass engine and optics everywhere ([615f40c](https://github.com/Angad06/Northstar/commit/615f40c1485e266a590e9804de2f60aed1f26635))
+
 ## [1.9.0](https://github.com/Angad06/Northstar/compare/v1.8.0...v1.9.0) (2027-01-01)
 
 ### ✨ New Features
